@@ -1,0 +1,160 @@
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import math
+
+from layers.Embed import PositionalEmbedding
+from layers.StandardNorm import Normalize
+from layers.TimeFilter_layers import TimeFilter_Backbone
+
+
+class PatchEmbed(nn.Module):
+    def __init__(self, dim, patch_len, stride=None, pos=True):
+        super().__init__()
+        self.patch_len = patch_len
+        self.stride = patch_len if stride is None else stride
+        self.patch_proj = nn.Linear(self.patch_len, dim)
+        self.pos = pos
+        if self.pos:
+            pos_emb_theta = 10000
+            self.pe = PositionalEmbedding(dim, pos_emb_theta)
+    
+    def forward(self, x):
+        # x: [B, N, T]
+        x = x.unfold(dimension=-1, size=self.patch_len, step=self.stride)
+        # x: [B, N*L, P]
+        x = self.patch_proj(x) # [B, N*L, D]
+        if self.pos:
+            x += self.pe(x)
+        return x
+
+
+class FrequencyFilter(nn.Module):
+    def __init__(self, dim, scale=0.02, sparsity_threshold=0.01):
+        super().__init__()
+        self.dim = dim
+        self.sparsity_threshold = sparsity_threshold
+
+        self.w1_real = nn.Parameter(scale * torch.randn(dim))
+        self.w1_imag = nn.Parameter(scale * torch.randn(dim))
+        self.b1_real = nn.Parameter(scale * torch.randn(dim))
+        self.b1_imag = nn.Parameter(scale * torch.randn(dim))
+
+        self.w2_real = nn.Parameter(scale * torch.randn(dim))
+        self.w2_imag = nn.Parameter(scale * torch.randn(dim))
+        self.b2_real = nn.Parameter(scale * torch.randn(dim))
+        self.b2_imag = nn.Parameter(scale * torch.randn(dim))
+
+    def forward(self, x):
+        o1_real = F.relu(x.real * self.w1_real - x.imag * self.w1_imag + self.b1_real)
+        o1_imag = F.relu(x.imag * self.w1_real + x.real * self.w1_imag + self.b1_imag)
+
+        o2_real = o1_real * self.w2_real - o1_imag * self.w2_imag + self.b2_real
+        o2_imag = o1_imag * self.w2_real + o1_real * self.w2_imag + self.b2_imag
+
+        y = torch.stack([o2_real, o2_imag], dim=-1)
+        y = F.softshrink(y, lambd=self.sparsity_threshold)
+        return torch.view_as_complex(y)
+
+
+class PatchFilter(nn.Module):
+    def __init__(self, dim, num_patches, num_freq_heads=2, scale=0.02, sparsity_threshold=0.01, dropout=0.0):
+        super().__init__()
+        self.num_patches = num_patches
+        self.freq_filters = nn.ModuleList([
+            FrequencyFilter(dim, scale=scale, sparsity_threshold=sparsity_threshold)
+            for _ in range(num_freq_heads)
+        ])
+        self.temporal_weight = nn.Parameter(scale * torch.randn(1, num_patches, 1))
+        self.freq_norm = nn.LayerNorm(dim)
+        self.temporal_norm = nn.LayerNorm(dim)
+        self.dropout = nn.Dropout(dropout)
+
+    def circular_convolution(self, x, w):
+        x_fft = torch.fft.rfft(x, dim=2, norm='ortho')
+        w_fft = torch.fft.rfft(w, dim=1, norm='ortho')
+        out = torch.fft.irfft(x_fft * w_fft, n=self.num_patches, dim=2, norm='ortho')
+        return out
+
+    def forward(self, x):
+        residual = x
+        if len(self.freq_filters) > 0:
+            x_freq = torch.fft.rfft(self.freq_norm(x), dim=2, norm='ortho')
+            freq_outputs = [freq_filter(x_freq) for freq_filter in self.freq_filters]
+            freq_mask = torch.stack(freq_outputs, dim=0).mean(dim=0)
+            x = torch.fft.irfft(x_freq * freq_mask, n=self.num_patches, dim=2, norm='ortho')
+            x = residual + self.dropout(x)
+
+        residual = x
+        x = self.circular_convolution(self.temporal_norm(x), self.temporal_weight)
+        x = residual + self.dropout(x)
+        return x
+
+class Model(nn.Module):
+    def __init__(self, configs):
+        super().__init__()
+
+        self.task_name = configs.task_name
+        self.seq_len = configs.seq_len
+        self.pred_len = configs.pred_len
+        self.n_vars = configs.c_out
+        self.dim = configs.d_model
+        self.d_ff = configs.d_ff
+        self.patch_len = configs.patch_len
+        self.stride = self.patch_len
+        self.num_patches = int((self.seq_len - self.patch_len) / self.stride + 1) # L
+
+        # Filter
+        self.alpha = 0.1 if configs.alpha is None else configs.alpha
+        self.top_p = 0.5 if configs.top_p is None else configs.top_p
+
+        # embed
+        self.patch_embed = PatchEmbed(self.dim, self.patch_len, self.stride, configs.pos)
+        self.use_patch_filters = bool(getattr(configs, 'use_patch_filters', 1))
+        self.num_freq_heads = getattr(configs, 'num_freq_heads', 2)
+        self.filter_scale = getattr(configs, 'filter_scale', 0.02)
+        self.sparsity_threshold = getattr(configs, 'sparsity_threshold', 0.01)
+        if self.use_patch_filters:
+            self.patch_filter = PatchFilter(
+                self.dim,
+                self.num_patches,
+                num_freq_heads=self.num_freq_heads,
+                scale=self.filter_scale,
+                sparsity_threshold=self.sparsity_threshold,
+                dropout=configs.dropout,
+            )
+
+        # TimeFilter Backbone
+        self.backbone = TimeFilter_Backbone(self.dim, self.n_vars, self.d_ff,
+                                  configs.n_heads, configs.e_layers, self.top_p, configs.dropout, self.seq_len * self.n_vars // self.patch_len)
+        
+        # head
+        self.head = nn.Linear(self.dim * self.num_patches, self.pred_len)
+
+        # Without RevIN
+        self.use_RevIN = False
+        self.norm = Normalize(configs.enc_in, affine=self.use_RevIN)
+    
+    def forward(self, x, masks, is_training=False, target=None):
+        # x: [B, T, C]
+        B, T, C = x.shape
+        # Normalization
+        x = self.norm(x, 'norm')
+        # x: [B, C, T]
+        x = x.permute(0, 2, 1).reshape(-1, C*T) # [B, C*T]
+        x = self.patch_embed(x) # [B, N, D]  N = [C*T / P]
+        if self.use_patch_filters:
+            x = x.reshape(B, self.n_vars, self.num_patches, self.dim)
+            x = self.patch_filter(x)
+            x = x.reshape(B, self.n_vars * self.num_patches, self.dim)
+
+        x, moe_loss = self.backbone(x, masks, self.alpha, is_training)
+
+        # [B, C, T/P, D]
+        x = self.head(x.reshape(-1, self.n_vars, self.num_patches, self.dim).flatten(start_dim=-2)) # [B, C, T]
+        x = x.permute(0, 2, 1)
+        # De-Normalization
+        x = self.norm(x, 'denorm')
+
+        return x, moe_loss
+        
