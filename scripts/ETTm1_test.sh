@@ -3,7 +3,7 @@ export CUDA_VISIBLE_DEVICES=1
 model_name=TimeFilter
 seq_len=96
 
-for pred_len in 192 336
+for pred_len in 96
 do
 python -u run.py \
   --task_name long_term_forecast \
@@ -23,7 +23,7 @@ python -u run.py \
   --enc_in 7 \
   --dec_in 7 \
   --c_out 7 \
-  --dropout 0.2 \
+  --dropout 0.3 \
   --top_p 0.0 \
   --patch_len 8 \
   --des 'Exp' \
@@ -34,8 +34,8 @@ python -u run.py \
   --d_ff 256 \
   --itr 1\
   --use_patch_filters 1 \
-  --use_frequency_filter 1 \
-  --use_temporal_filter 1 \
+  --use_frequency_filter 0 \
+  --use_temporal_filter 1\
   --num_freq_heads 2 \
   --filter_scale 0.02 \
   --sparsity_threshold 0.01
