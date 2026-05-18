@@ -33,7 +33,9 @@ python -u run.py \
   --d_model 128 \
   --d_ff 256 \
   --itr 1 \
-  --use_patch_filters 0 
+  --use_patch_filters 0 \
+  --use_frequency_filter 0 \
+  --use_temporal_filter 0
 done
 
 for pred_len in 720

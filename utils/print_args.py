@@ -39,6 +39,7 @@ def print_args(args):
     print(f'  {"Embed:":<20}{args.embed:<20}{"Activation:":<20}{args.activation:<20}')
     print(f'  {"Output Attention:":<20}{args.output_attention:<20}')
     print(f'  {"Patch Filters:":<20}{args.use_patch_filters:<20}{"Freq Heads:":<20}{args.num_freq_heads:<20}')
+    print(f'  {"Freq Filter:":<20}{args.use_frequency_filter!s:<20}{"Temporal Filter:":<20}{args.use_temporal_filter!s:<20}')
     print(f'  {"Filter Scale:":<20}{args.filter_scale:<20}{"Sparse Thres:":<20}{args.sparsity_threshold:<20}')
     print()
 

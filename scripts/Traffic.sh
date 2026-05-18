@@ -37,6 +37,8 @@ do
     --train_epochs 40 \
     --itr 1 \
     --use_patch_filters 0 \
+    --use_frequency_filter 0 \
+    --use_temporal_filter 0 \
     
 done
 

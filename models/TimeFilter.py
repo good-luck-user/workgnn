@@ -58,16 +58,28 @@ class FrequencyFilter(nn.Module):
 
 
 class PatchFilter(nn.Module):
-    def __init__(self, dim, num_patches, num_freq_heads=2, scale=0.02, sparsity_threshold=0.01, dropout=0.0):
+    def __init__(
+        self,
+        dim,
+        num_patches,
+        num_freq_heads=2,
+        scale=0.02,
+        sparsity_threshold=0.01,
+        dropout=0.0,
+        use_frequency_filter=True,
+        use_temporal_filter=True,
+    ):
         super().__init__()
         self.num_patches = num_patches
+        self.use_frequency_filter = use_frequency_filter
+        self.use_temporal_filter = use_temporal_filter
         self.freq_filters = nn.ModuleList([
             FrequencyFilter(dim, scale=scale, sparsity_threshold=sparsity_threshold)
             for _ in range(num_freq_heads)
-        ])
-        self.temporal_weight = nn.Parameter(scale * torch.randn(1, num_patches, 1))
-        self.freq_norm = nn.LayerNorm(dim)
-        self.temporal_norm = nn.LayerNorm(dim)
+        ]) if self.use_frequency_filter else nn.ModuleList()
+        self.temporal_weight = nn.Parameter(scale * torch.randn(1, num_patches, 1)) if self.use_temporal_filter else None
+        self.freq_norm = nn.LayerNorm(dim) if self.use_frequency_filter else None
+        self.temporal_norm = nn.LayerNorm(dim) if self.use_temporal_filter else None
         self.dropout = nn.Dropout(dropout)
 
     def circular_convolution(self, x, w):
@@ -78,16 +90,17 @@ class PatchFilter(nn.Module):
 
     def forward(self, x):
         residual = x
-        if len(self.freq_filters) > 0:
+        if self.use_frequency_filter and len(self.freq_filters) > 0:
             x_freq = torch.fft.rfft(self.freq_norm(x), dim=2, norm='ortho')
             freq_outputs = [freq_filter(x_freq) for freq_filter in self.freq_filters]
             freq_mask = torch.stack(freq_outputs, dim=0).mean(dim=0)
             x = torch.fft.irfft(x_freq * freq_mask, n=self.num_patches, dim=2, norm='ortho')
             x = residual + self.dropout(x)
 
-        residual = x
-        x = self.circular_convolution(self.temporal_norm(x), self.temporal_weight)
-        x = residual + self.dropout(x)
+        if self.use_temporal_filter:
+            residual = x
+            x = self.circular_convolution(self.temporal_norm(x), self.temporal_weight)
+            x = residual + self.dropout(x)
         return x
 
 class Model(nn.Module):
@@ -110,7 +123,12 @@ class Model(nn.Module):
 
         # embed
         self.patch_embed = PatchEmbed(self.dim, self.patch_len, self.stride, configs.pos)
-        self.use_patch_filters = bool(getattr(configs, 'use_patch_filters', 1))
+        use_patch_filters = bool(getattr(configs, 'use_patch_filters', 1))
+        use_frequency_filter = getattr(configs, 'use_frequency_filter', None)
+        use_temporal_filter = getattr(configs, 'use_temporal_filter', None)
+        self.use_frequency_filter = use_patch_filters if use_frequency_filter is None else bool(use_frequency_filter)
+        self.use_temporal_filter = use_patch_filters if use_temporal_filter is None else bool(use_temporal_filter)
+        self.use_patch_filters = self.use_frequency_filter or self.use_temporal_filter
         self.num_freq_heads = getattr(configs, 'num_freq_heads', 2)
         self.filter_scale = getattr(configs, 'filter_scale', 0.02)
         self.sparsity_threshold = getattr(configs, 'sparsity_threshold', 0.01)
@@ -122,6 +140,8 @@ class Model(nn.Module):
                 scale=self.filter_scale,
                 sparsity_threshold=self.sparsity_threshold,
                 dropout=configs.dropout,
+                use_frequency_filter=self.use_frequency_filter,
+                use_temporal_filter=self.use_temporal_filter,
             )
 
         # TimeFilter Backbone

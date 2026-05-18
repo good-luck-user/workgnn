@@ -35,6 +35,8 @@ python -u run.py \
   --dropout 0.5 \
   --itr 1\
     --use_patch_filters 1 \
+  --use_frequency_filter 1 \
+  --use_temporal_filter 1 \
   --num_freq_heads 2 \
   --filter_scale 0.02 \
   --sparsity_threshold 0.05

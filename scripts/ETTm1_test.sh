@@ -23,7 +23,7 @@ python -u run.py \
   --enc_in 7 \
   --dec_in 7 \
   --c_out 7 \
-  --dropout 0.5 \
+  --dropout 0.2 \
   --top_p 0.0 \
   --patch_len 8 \
   --des 'Exp' \
@@ -34,6 +34,8 @@ python -u run.py \
   --d_ff 256 \
   --itr 1\
   --use_patch_filters 1 \
+  --use_frequency_filter 1 \
+  --use_temporal_filter 1 \
   --num_freq_heads 2 \
   --filter_scale 0.02 \
   --sparsity_threshold 0.01
