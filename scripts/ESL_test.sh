@@ -1,4 +1,4 @@
-export CUDA_VISIBLE_DEVICES=3
+export CUDA_VISIBLE_DEVICES=1
 
 model_name=TimeFilter
 
@@ -29,15 +29,19 @@ python -u run.py \
   --des 'Exp' \
   --learning_rate 0.001 \
   --batch_size 16 \
-  --train_epochs 15 \
+  --train_epochs 30 \
   --d_model 512\
   --d_ff 512\
-  --dropout 0.5 \
+  --dropout 0.3 \
   --itr 1\
-    --use_patch_filters 1 \
-  --use_frequency_filter 1 \
+  --use_patch_filters 1 \
+  --use_frequency_filter 0 \
   --use_temporal_filter 1 \
   --num_freq_heads 2 \
   --filter_scale 0.02 \
-  --sparsity_threshold 0.05
+  --sparsity_threshold 0.05\
+  --use_ccm_graph 1 \
+  --ccm_strength 0.5 \
+  --ccm_hard 0 \
+  --ccm_patch_graph same_patch
 done

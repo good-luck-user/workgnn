@@ -23,7 +23,7 @@ python -u run.py \
   --enc_in 7 \
   --dec_in 7 \
   --c_out 7 \
-  --dropout 0.6 \
+  --dropout 0.3 \
   --top_p 0.0 \
   --patch_len 16 \
   --des 'Exp' \
@@ -34,9 +34,12 @@ python -u run.py \
   --d_ff 128 \
   --itr 1\
   --use_patch_filters 1 \
-  --use_frequency_filter 1 \
-  --use_temporal_filter 1 \
+  --use_frequency_filter 0 \
+  --use_temporal_filter 1\
   --num_freq_heads 2 \
-  --filter_scale 0.03 \
-  --sparsity_threshold 0.1
+  --filter_scale 0.02 \
+  --sparsity_threshold 0.01\
+  --use_ccm_graph 1 \
+  --ccm_strength 0.5 \
+  --ccm_patch_graph all_patches
 done

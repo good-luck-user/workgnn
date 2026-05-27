@@ -29,7 +29,7 @@ python -u run.py \
   --des 'Exp' \
   --learning_rate 0.0001 \
   --batch_size 32 \
-  --train_epochs 15 \
+  --train_epochs 20 \
   --d_model 256 \
   --d_ff 256 \
   --itr 1\
@@ -38,5 +38,9 @@ python -u run.py \
   --use_temporal_filter 1\
   --num_freq_heads 2 \
   --filter_scale 0.02 \
-  --sparsity_threshold 0.01
+  --sparsity_threshold 0.01\
+  --use_ccm_graph 1 \
+  --ccm_strength 0.7 \
+  --ccm_hard 0 \
+  --ccm_patch_graph same_patch
 done

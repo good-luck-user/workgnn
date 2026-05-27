@@ -41,6 +41,7 @@ def print_args(args):
     print(f'  {"Patch Filters:":<20}{args.use_patch_filters:<20}{"Freq Heads:":<20}{args.num_freq_heads:<20}')
     print(f'  {"Freq Filter:":<20}{args.use_frequency_filter!s:<20}{"Temporal Filter:":<20}{args.use_temporal_filter!s:<20}')
     print(f'  {"Filter Scale:":<20}{args.filter_scale:<20}{"Sparse Thres:":<20}{args.sparsity_threshold:<20}')
+    print(f'  {"CCM Graph:":<20}{args.use_ccm_graph:<20}{"CCM Strength:":<20}{args.ccm_strength:<20}')
     print()
 
     print("\033[1m" + "Run Parameters" + "\033[0m")

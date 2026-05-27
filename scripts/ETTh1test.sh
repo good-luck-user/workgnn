@@ -24,8 +24,7 @@ python -u run.py \
   --enc_in 7 \
   --dec_in 7 \
   --c_out 7 \
-  --dropout 0.8 \
-  --top_p 0.5 \
+  --dropout 0.3 \
   --patch_len 2 \
   --pos 0 \
   --des 'PF_tuned' \
@@ -35,10 +34,14 @@ python -u run.py \
   --d_model 128 \
   --d_ff 256 \
   --itr 1 \
-  --use_patch_filters 0 \
+  --use_patch_filters 1 \
   --use_frequency_filter 0 \
-  --use_temporal_filter 0 \
+  --use_temporal_filter 1\
   --num_freq_heads 2 \
   --filter_scale 0.02 \
-  --sparsity_threshold 0.008
+  --sparsity_threshold 0.01\
+ --use_ccm_graph 1 \
+  --ccm_strength 0.6 \
+  --ccm_hard 0 \
+  --ccm_patch_graph same_patch
 done
