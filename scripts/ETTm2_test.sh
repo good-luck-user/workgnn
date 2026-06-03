@@ -39,7 +39,7 @@ python -u run.py \
   --num_freq_heads 2 \
   --filter_scale 0.02 \
   --sparsity_threshold 0.01\
-  --use_ccm_graph 1 \
-  --ccm_strength 0.5 \
-  --ccm_patch_graph all_patches
+  --use_pcm_graph 1 \
+  --pcm_strength 0.5 \
+  --pcm_patch_graph all_patches
 done

@@ -40,8 +40,8 @@ python -u run.py \
   --num_freq_heads 2 \
   --filter_scale 0.02 \
   --sparsity_threshold 0.01\
- --use_ccm_graph 1 \
-  --ccm_strength 0.6 \
-  --ccm_hard 0 \
-  --ccm_patch_graph same_patch
+ --use_pcm_graph 1 \
+  --pcm_strength 0.6 \
+  --pcm_hard 0 \
+  --pcm_patch_graph same_patch
 done

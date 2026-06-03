@@ -89,17 +89,17 @@ if __name__ == '__main__':
     parser.add_argument('--num_freq_heads', type=int, default=2, help='number of frequency filter heads')
     parser.add_argument('--filter_scale', type=float, default=0.02, help='initialization scale for patch filters')
     parser.add_argument('--sparsity_threshold', type=float, default=0.01, help='soft shrinkage threshold in frequency filters')
-    parser.add_argument('--use_ccm_graph', type=int, choices=[0, 1], default=0,
-                        help='enable standalone DUET-style CCM graph mask')
-    parser.add_argument('--ccm_strength', type=float, default=1.0,
-                        help='strength of CCM graph mask, 0 means no effect and 1 means full mask')
-    parser.add_argument('--ccm_tau', type=float, default=1.0, help='temperature for CCM Gumbel Softmax')
-    parser.add_argument('--ccm_hard', type=int, choices=[0, 1], default=1,
-                        help='use hard binary CCM samples during training')
-    parser.add_argument('--ccm_patch_graph', type=str, choices=['same_patch', 'all_patches'], default='all_patches',
-                        help='control same-index patch edges or all cross-channel patch edges')
-    parser.add_argument('--ccm_eval_threshold', type=float, default=0.0,
-                        help='if >0, binarize CCM probabilities by this threshold during evaluation')
+    parser.add_argument('--use_pcm_graph', type=int, choices=[0, 1], default=0,
+                        help='enable standalone DUET-style PCM graph mask')
+    parser.add_argument('--pcm_strength', type=float, default=1.0,
+                        help='strength of PCM graph mask, 0 means no effect and 1 means full mask')
+    parser.add_argument('--pcm_tau', type=float, default=1.0, help='temperature for PCM Gumbel Softmax')
+    parser.add_argument('--pcm_hard', type=int, choices=[0, 1], default=1,
+                        help='use hard binary PCM samples during training')
+    parser.add_argument('--pcm_patch_graph', type=str, choices=['same_patch', 'all_patches'], default='all_patches',
+                        help='control same-index patch-token edges or all patch-token edges')
+    parser.add_argument('--pcm_eval_threshold', type=float, default=0.0,
+                        help='if >0, binarize PCM probabilities by this threshold during evaluation')
 
     # optimization
     parser.add_argument('--num_workers', type=int, default=1, help='data loader num workers')

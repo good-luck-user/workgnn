@@ -145,7 +145,7 @@ class Model(nn.Module):
             )
 
         # TimeFilter Backbone
-        self.use_ccm_graph = bool(getattr(configs, 'use_ccm_graph', 0))
+        self.use_pcm_graph = bool(getattr(configs, 'use_pcm_graph', 0))
         self.backbone = TimeFilter_Backbone(
             self.dim,
             self.n_vars,
@@ -157,12 +157,13 @@ class Model(nn.Module):
             self.seq_len * self.n_vars // self.patch_len,
             seq_len=self.seq_len,
             num_patches=self.num_patches,
-            use_ccm_graph=self.use_ccm_graph,
-            ccm_tau=getattr(configs, 'ccm_tau', 1.0),
-            ccm_hard=bool(getattr(configs, 'ccm_hard', 1)),
-            ccm_strength=getattr(configs, 'ccm_strength', 1.0),
-            ccm_patch_graph=getattr(configs, 'ccm_patch_graph', 'all_patches'),
-            ccm_eval_threshold=getattr(configs, 'ccm_eval_threshold', 0.0),
+            patch_len=self.patch_len,
+            use_pcm_graph=self.use_pcm_graph,
+            pcm_tau=getattr(configs, 'pcm_tau', 1.0),
+            pcm_hard=bool(getattr(configs, 'pcm_hard', 1)),
+            pcm_strength=getattr(configs, 'pcm_strength', 1.0),
+            pcm_patch_graph=getattr(configs, 'pcm_patch_graph', 'all_patches'),
+            pcm_eval_threshold=getattr(configs, 'pcm_eval_threshold', 0.0),
         )
         
         # head
@@ -177,7 +178,7 @@ class Model(nn.Module):
         B, T, C = x.shape
         # Normalization
         x = self.norm(x, 'norm')
-        channel_series = x.permute(0, 2, 1).contiguous() if self.use_ccm_graph else None
+        patch_series = x.permute(0, 2, 1).contiguous() if self.use_pcm_graph else None
         # x: [B, C, T]
         x = x.permute(0, 2, 1).reshape(-1, C*T) # [B, C*T]
         x = self.patch_embed(x) # [B, N, D]  N = [C*T / P]
@@ -186,7 +187,7 @@ class Model(nn.Module):
             x = self.patch_filter(x)
             x = x.reshape(B, self.n_vars * self.num_patches, self.dim)
 
-        x, moe_loss = self.backbone(x, masks, self.alpha, is_training, channel_series)
+        x, moe_loss = self.backbone(x, masks, self.alpha, is_training, patch_series)
 
         # [B, C, T/P, D]
         x = self.head(x.reshape(-1, self.n_vars, self.num_patches, self.dim).flatten(start_dim=-2)) # [B, C, T]

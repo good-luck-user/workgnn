@@ -210,13 +210,14 @@ class GraphLearner(nn.Module):
         return adj, loss  # [B, H, L, L]
 
 
-class CCMGraphMask(nn.Module):
+class PCMGraphMask(nn.Module):
     def __init__(
         self,
         seq_len,
         n_vars,
         n_heads,
         num_patches,
+        patch_len,
         tau=1.0,
         hard=True,
         strength=1.0,
@@ -227,25 +228,33 @@ class CCMGraphMask(nn.Module):
         self.n_vars = n_vars
         self.n_heads = n_heads
         self.num_patches = num_patches
+        self.patch_len = patch_len
         self.tau = tau
         self.hard = bool(hard)
         self.strength = max(0.0, min(1.0, float(strength)))
         self.patch_graph = patch_graph
         self.eval_threshold = eval_threshold
 
-        frequency_size = seq_len // 2 + 1
+        frequency_size = self.patch_len // 2 + 1
         self.A = nn.Parameter(torch.eye(frequency_size))
 
-    def _channel_probability(self, x):
+    def _patch_probability(self, x):
         # x: [B, C, T]
         x = x.float()
-        x_freq = torch.abs(torch.fft.rfft(x, dim=-1))
-        diff = x_freq.unsqueeze(2) - x_freq.unsqueeze(1)  # [B, C, C, F]
-        transformed = torch.einsum('df,bcjf->bcjd', self.A, diff)
-        dist = torch.sum(transformed * transformed, dim=-1)
+        end = self.num_patches * self.patch_len
+        patches = x[..., :end].unfold(dimension=-1, size=self.patch_len, step=self.patch_len)
+        patches = patches.reshape(x.shape[0], self.n_vars * self.num_patches, self.patch_len)
+
+        x_freq = torch.abs(torch.fft.rfft(patches, dim=-1))
+        transformed = torch.matmul(x_freq, self.A.t())
+        squared_norm = torch.sum(transformed * transformed, dim=-1, keepdim=True)
+        dist = squared_norm + squared_norm.transpose(1, 2)
+        dist = dist - 2.0 * torch.matmul(transformed, transformed.transpose(1, 2))
+        dist = dist.clamp_min(0.0)
 
         prob = 1.0 / (dist + 1e-10)
-        eye = torch.eye(self.n_vars, device=x.device, dtype=x.dtype).unsqueeze(0)
+        length = self.n_vars * self.num_patches
+        eye = torch.eye(length, device=x.device, dtype=x.dtype).unsqueeze(0)
         off_diag = 1.0 - eye
         prob = prob * off_diag
         prob_max = prob.max(dim=-1, keepdim=True)[0].detach().clamp_min(1e-10)
@@ -253,7 +262,7 @@ class CCMGraphMask(nn.Module):
         prob = prob * off_diag + eye
         return prob.clamp(1e-6, 1.0 - 1e-6)
 
-    def _sample_channel_mask(self, prob, is_training):
+    def _sample_patch_mask(self, prob, is_training):
         if is_training:
             logits = torch.stack([
                 torch.log(prob) - torch.log1p(-prob),
@@ -264,41 +273,45 @@ class CCMGraphMask(nn.Module):
             return (prob >= self.eval_threshold).to(prob.dtype)
         return prob
 
-    def _expand_to_token_mask(self, channel_mask, length):
-        B, C, _ = channel_mask.shape
-        device = channel_mask.device
-        dtype = channel_mask.dtype
+    def _limit_to_patch_graph(self, patch_mask, length):
+        B, _, _ = patch_mask.shape
+        device = patch_mask.device
+        dtype = patch_mask.dtype
         token_ids = torch.arange(length, device=device)
-        channel_ids = token_ids // self.num_patches
         patch_ids = token_ids % self.num_patches
+        self_edges = torch.eye(length, device=device, dtype=torch.bool)
 
-        expanded = channel_mask[:, channel_ids[:, None], channel_ids[None, :]]
-        cross_channel = channel_ids[:, None] != channel_ids[None, :]
         if self.patch_graph == 'same_patch':
-            controlled_edges = cross_channel & (patch_ids[:, None] == patch_ids[None, :])
+            controlled_edges = (patch_ids[:, None] == patch_ids[None, :]) & (~self_edges)
         elif self.patch_graph == 'all_patches':
-            controlled_edges = cross_channel
+            controlled_edges = ~self_edges
         else:
-            raise ValueError(f'Unsupported ccm_patch_graph: {self.patch_graph}')
+            raise ValueError(f'Unsupported pcm_patch_graph: {self.patch_graph}')
 
         mask = torch.ones(B, length, length, device=device, dtype=dtype)
-        mask = torch.where(controlled_edges.unsqueeze(0), expanded, mask)
+        mask = torch.where(controlled_edges.unsqueeze(0), patch_mask, mask)
         mask = 1.0 + self.strength * (mask - 1.0)
         return mask.unsqueeze(1).expand(B, self.n_heads, length, length)
 
-    def forward(self, channel_series, length, is_training=False):
-        if channel_series is None or self.n_vars <= 1 or self.strength <= 0:
+    def forward(self, patch_series, length, is_training=False):
+        if patch_series is None or self.n_vars <= 1 or self.strength <= 0:
             return None
-        if channel_series.shape[1] != self.n_vars:
+        if patch_series.shape[1] != self.n_vars:
             raise ValueError(
-                f'CCMGraphMask expected {self.n_vars} variables, '
-                f'but got {channel_series.shape[1]}.'
+                f'PCMGraphMask expected {self.n_vars} variables, '
+                f'but got {patch_series.shape[1]}.'
             )
-        prob = self._channel_probability(channel_series)
-        channel_mask = self._sample_channel_mask(prob, is_training)
-        eye = torch.eye(self.n_vars, device=channel_mask.device, dtype=channel_mask.dtype).unsqueeze(0)
-        channel_mask = torch.maximum(channel_mask, eye)
-        return self._expand_to_token_mask(channel_mask, length)
+        expected_length = self.n_vars * self.num_patches
+        if length != expected_length:
+            raise ValueError(
+                f'PCMGraphMask expected {expected_length} patch tokens, '
+                f'but got {length}.'
+            )
+        prob = self._patch_probability(patch_series)
+        patch_mask = self._sample_patch_mask(prob, is_training)
+        eye = torch.eye(length, device=patch_mask.device, dtype=patch_mask.dtype).unsqueeze(0)
+        patch_mask = torch.maximum(patch_mask, eye)
+        return self._limit_to_patch_graph(patch_mask, length)
 
 
 class GraphFilter(nn.Module):
@@ -311,7 +324,7 @@ class GraphFilter(nn.Module):
         self.graph_learner = GraphLearner(self.dim // self.n_heads, n_vars, top_p, in_dim=in_dim)
         self.graph_conv = GCN(self.dim, self.n_heads)
 
-    def forward(self, x, masks=None, alpha=0.5, is_training=False, ccm_mask=None):
+    def forward(self, x, masks=None, alpha=0.5, is_training=False, pcm_mask=None):
         # x: [B, L, D]
         B, L, D = x.shape
 
@@ -319,8 +332,8 @@ class GraphFilter(nn.Module):
                                        alpha, is_training)  # [B, H, L, L]
 
         adj = torch.softmax(adj, dim=-1)
-        if ccm_mask is not None:
-            adj = adj * ccm_mask.to(device=adj.device, dtype=adj.dtype)
+        if pcm_mask is not None:
+            adj = adj * pcm_mask.to(device=adj.device, dtype=adj.dtype)
         adj = self.dropout(adj)
         out = self.graph_conv(adj, x)
         return out, loss  # [B, L, D]
@@ -341,9 +354,9 @@ class GraphBlock(nn.Module):
         )
         self.norm2 = nn.LayerNorm(self.dim)
 
-    def forward(self, x, masks=None, alpha=0.5, is_training=False, ccm_mask=None):
+    def forward(self, x, masks=None, alpha=0.5, is_training=False, pcm_mask=None):
         # x: [B, L, D], time_embed: [B, time_embed_dim]
-        out, loss = self.gnn(self.norm1(x), masks, alpha, is_training, ccm_mask)
+        out, loss = self.gnn(self.norm1(x), masks, alpha, is_training, pcm_mask)
         x = x + out
         x = x + self.ffn(self.norm2(x))
         return x, loss
@@ -362,12 +375,13 @@ class TimeFilter_Backbone(nn.Module):
         in_dim=96,
         seq_len=96,
         num_patches=1,
-        use_ccm_graph=False,
-        ccm_tau=1.0,
-        ccm_hard=True,
-        ccm_strength=1.0,
-        ccm_patch_graph='all_patches',
-        ccm_eval_threshold=0.0,
+        patch_len=1,
+        use_pcm_graph=False,
+        pcm_tau=1.0,
+        pcm_hard=True,
+        pcm_strength=1.0,
+        pcm_patch_graph='all_patches',
+        pcm_eval_threshold=0.0,
     ):
         super().__init__()
         self.dim = hidden_dim
@@ -378,27 +392,28 @@ class TimeFilter_Backbone(nn.Module):
             for _ in range(n_blocks)
         ])
         self.n_blocks = n_blocks
-        self.use_ccm_graph = bool(use_ccm_graph)
-        self.ccm_graph_mask = CCMGraphMask(
+        self.use_pcm_graph = bool(use_pcm_graph)
+        self.pcm_graph_mask = PCMGraphMask(
             seq_len=seq_len,
             n_vars=n_vars,
             n_heads=n_heads,
             num_patches=num_patches,
-            tau=ccm_tau,
-            hard=ccm_hard,
-            strength=ccm_strength,
-            patch_graph=ccm_patch_graph,
-            eval_threshold=ccm_eval_threshold,
-        ) if self.use_ccm_graph else None
+            patch_len=patch_len,
+            tau=pcm_tau,
+            hard=pcm_hard,
+            strength=pcm_strength,
+            patch_graph=pcm_patch_graph,
+            eval_threshold=pcm_eval_threshold,
+        ) if self.use_pcm_graph else None
 
-    def forward(self, x, masks=None, alpha=0.5, is_training=False, channel_series=None):
+    def forward(self, x, masks=None, alpha=0.5, is_training=False, patch_series=None):
         # x: [B, N, T]
         moe_loss = 0.0
-        ccm_mask = None
-        if self.ccm_graph_mask is not None:
-            ccm_mask = self.ccm_graph_mask(channel_series, x.shape[1], is_training)
+        pcm_mask = None
+        if self.pcm_graph_mask is not None:
+            pcm_mask = self.pcm_graph_mask(patch_series, x.shape[1], is_training)
         for block in self.blocks:
-            x, loss = block(x, masks, alpha, is_training, ccm_mask)
+            x, loss = block(x, masks, alpha, is_training, pcm_mask)
             moe_loss += loss
         moe_loss /= self.n_blocks
         return x, moe_loss  # [B, N, T]
