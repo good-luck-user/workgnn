@@ -25,7 +25,6 @@ python -u run.py \
   --c_out 7 \
   --patch_len 4 \
   --dropout 0.8 \
-  --top_p 0.0 \
   --des 'Exp' \
   --learning_rate 0.0001 \
   --batch_size 32 \
@@ -90,7 +89,6 @@ python -u run.py \
   --patch_len 8 \
   --alpha 0.4 \
   --dropout 0.7 \
-  --top_p 0.0 \
   --des 'Exp' \
   --learning_rate 0.0001 \
   --batch_size 32 \
@@ -123,7 +121,6 @@ python -u run.py \
   --patch_len 8 \
   --alpha 0.9 \
   --dropout 0.3 \
-  --top_p 0.0 \
   --des 'Exp' \
   --learning_rate 0.0001 \
   --batch_size 32 \

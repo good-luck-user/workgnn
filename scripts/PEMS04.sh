@@ -25,7 +25,6 @@ python -u run.py \
   --d_model 512 \
   --d_ff 1024 \
   --dropout 0.1 \
-  --top_p 0.0 \
   --learning_rate 0.0005 \
   --batch_size 16 \
   --train_epochs 20 \

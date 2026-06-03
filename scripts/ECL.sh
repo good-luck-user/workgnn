@@ -99,6 +99,5 @@ python -u run.py \
   --d_model 512\
   --d_ff 512\
   --dropout 0.5 \
-  --top_p 0.0 \
   --itr 1
 done

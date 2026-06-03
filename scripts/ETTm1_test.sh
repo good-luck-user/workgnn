@@ -24,7 +24,6 @@ python -u run.py \
   --dec_in 7 \
   --c_out 7 \
   --dropout 0.3 \
-  --top_p 0.0 \
   --patch_len 8 \
   --des 'Exp' \
   --learning_rate 0.0001 \
@@ -40,7 +39,7 @@ python -u run.py \
   --filter_scale 0.02 \
   --sparsity_threshold 0.01\
   --use_pcm_graph 1 \
-  --pcm_strength 0.7 \
+  --pcm_strength 0.6 \
   --pcm_hard 0 \
   --pcm_patch_graph same_patch
 done

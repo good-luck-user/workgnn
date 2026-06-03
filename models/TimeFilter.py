@@ -119,7 +119,6 @@ class Model(nn.Module):
 
         # Filter
         self.alpha = 0.1 if configs.alpha is None else configs.alpha
-        self.top_p = 0.5 if configs.top_p is None else configs.top_p
 
         # embed
         self.patch_embed = PatchEmbed(self.dim, self.patch_len, self.stride, configs.pos)
@@ -152,9 +151,7 @@ class Model(nn.Module):
             self.d_ff,
             configs.n_heads,
             configs.e_layers,
-            self.top_p,
             configs.dropout,
-            self.seq_len * self.n_vars // self.patch_len,
             seq_len=self.seq_len,
             num_patches=self.num_patches,
             patch_len=self.patch_len,
@@ -173,7 +170,7 @@ class Model(nn.Module):
         self.use_RevIN = False
         self.norm = Normalize(configs.enc_in, affine=self.use_RevIN)
     
-    def forward(self, x, masks, is_training=False, target=None):
+    def forward(self, x, masks=None, is_training=False, target=None):
         # x: [B, T, C]
         B, T, C = x.shape
         # Normalization
@@ -187,7 +184,12 @@ class Model(nn.Module):
             x = self.patch_filter(x)
             x = x.reshape(B, self.n_vars * self.num_patches, self.dim)
 
-        x, moe_loss = self.backbone(x, masks, self.alpha, is_training, patch_series)
+        x, moe_loss = self.backbone(
+            x,
+            alpha=self.alpha,
+            is_training=is_training,
+            patch_series=patch_series,
+        )
 
         # [B, C, T/P, D]
         x = self.head(x.reshape(-1, self.n_vars, self.num_patches, self.dim).flatten(start_dim=-2)) # [B, C, T]

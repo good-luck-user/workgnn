@@ -82,7 +82,6 @@ if __name__ == '__main__':
     # TimeFilter
     parser.add_argument('--patch_len', type=int, default=16, help='length of patch')
     parser.add_argument('--alpha', type=float, default=0.1, help='KNN for Graph Construction')
-    parser.add_argument('--top_p', type=float, default=0.5, help='Dynamic Routing in MoE')
     parser.add_argument('--use_patch_filters', type=int, default=1, help='deprecated: default switch for both patch filters')
     parser.add_argument('--use_frequency_filter', type=int, choices=[0, 1], default=None, help='enable patch-level FrequencyFilter')
     parser.add_argument('--use_temporal_filter', type=int, choices=[0, 1], default=None, help='enable patch-level temporal filter')

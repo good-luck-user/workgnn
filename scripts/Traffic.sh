@@ -30,7 +30,6 @@ do
     --d_model 512 \
     --d_ff 2048 \
     --dropout 0.3 \
-    --top_p 0.0 \
     --pos 0 \
     --learning_rate 0.001 \
     --batch_size 16 \
@@ -70,7 +69,6 @@ do
     --d_model 512 \
     --d_ff 2048 \
     --dropout 0.5 \
-    --top_p 0.0 \
     --pos 0 \
     --learning_rate 0.001 \
     --batch_size 16 \
@@ -104,7 +102,6 @@ do
     --d_model 512 \
     --d_ff 2048 \
     --dropout 0.4 \
-    --top_p 0.0 \
     --pos 0 \
     --learning_rate 0.001 \
     --batch_size 16 \

@@ -24,7 +24,6 @@ python -u run.py \
   --dec_in 7 \
   --c_out 7 \
   --dropout 0.6 \
-  --top_p 0.0 \
   --patch_len 16 \
   --des 'Exp' \
   --learning_rate 0.0001 \
@@ -56,7 +55,6 @@ python -u run.py \
   --dec_in 7 \
   --c_out 7 \
   --dropout 0.8 \
-  --top_p 0.0 \
   --patch_len 16 \
   --des 'Exp' \
   --learning_rate 0.0001 \
