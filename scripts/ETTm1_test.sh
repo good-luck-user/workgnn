@@ -41,5 +41,8 @@ python -u run.py \
   --use_pcm_graph 1 \
   --pcm_strength 0.5 \
   --pcm_hard 0 \
-  --pcm_patch_graph same_patch
+  --pcm_patch_graph same_patch \
+  --pcm_num_prototypes 8 \
+  --pcm_prototype_tau 0.7 \
+  --pcm_prototype_mix 1.0
 done

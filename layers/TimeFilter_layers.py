@@ -58,6 +58,10 @@ class PCMGraphMask(nn.Module):
         strength=1.0,
         patch_graph='all_patches',
         eval_threshold=0.0,
+        num_prototypes=0,
+        prototype_tau=1.0,
+        prototype_mix=1.0,
+        prototype_init_scale=0.02,
     ):
         super().__init__()
         self.n_vars = n_vars
@@ -69,11 +73,20 @@ class PCMGraphMask(nn.Module):
         self.strength = max(0.0, min(1.0, float(strength)))
         self.patch_graph = patch_graph
         self.eval_threshold = eval_threshold
+        self.num_prototypes = int(num_prototypes)
+        self.prototype_tau = max(float(prototype_tau), 1e-6)
+        self.prototype_mix = max(0.0, min(1.0, float(prototype_mix)))
 
         frequency_size = self.patch_len // 2 + 1
         self.A = nn.Parameter(torch.eye(frequency_size))
+        if self.num_prototypes > 0:
+            self.prototypes = nn.Parameter(
+                prototype_init_scale * torch.randn(self.num_prototypes, frequency_size)
+            )
+        else:
+            self.prototypes = None
 
-    def _patch_probability(self, x):
+    def _patch_frequency(self, x):
         # x: [B, C, T]
         x = x.float()
         end = self.num_patches * self.patch_len
@@ -81,21 +94,46 @@ class PCMGraphMask(nn.Module):
         patches = patches.reshape(x.shape[0], self.n_vars * self.num_patches, self.patch_len)
 
         x_freq = torch.abs(torch.fft.rfft(patches, dim=-1))
-        transformed = torch.matmul(x_freq, self.A.t())
-        squared_norm = torch.sum(transformed * transformed, dim=-1, keepdim=True)
-        dist = squared_norm + squared_norm.transpose(1, 2)
-        dist = dist - 2.0 * torch.matmul(transformed, transformed.transpose(1, 2))
-        dist = dist.clamp_min(0.0)
+        return torch.matmul(x_freq, self.A.t())
 
-        prob = 1.0 / (dist + 1e-10)
+    def _normalize_relation_prob(self, prob):
         length = self.n_vars * self.num_patches
-        eye = torch.eye(length, device=x.device, dtype=x.dtype).unsqueeze(0)
+        eye = torch.eye(length, device=prob.device, dtype=prob.dtype).unsqueeze(0)
         off_diag = 1.0 - eye
         prob = prob * off_diag
         prob_max = prob.max(dim=-1, keepdim=True)[0].detach().clamp_min(1e-10)
         prob = prob / prob_max
         prob = prob * off_diag + eye
         return prob.clamp(1e-6, 1.0 - 1e-6)
+
+    def _pairwise_probability(self, transformed):
+        squared_norm = torch.sum(transformed * transformed, dim=-1, keepdim=True)
+        dist = squared_norm + squared_norm.transpose(1, 2)
+        dist = dist - 2.0 * torch.matmul(transformed, transformed.transpose(1, 2))
+        dist = dist.clamp_min(0.0)
+
+        prob = 1.0 / (dist + 1e-10)
+        return self._normalize_relation_prob(prob)
+
+    def _prototype_probability(self, transformed):
+        spectral_tokens = F.normalize(transformed, p=2, dim=-1)
+        spectral_prototypes = F.normalize(self.prototypes, p=2, dim=-1)
+        dist = torch.cdist(spectral_tokens, spectral_prototypes, p=2).pow(2)
+        assignment = torch.softmax(-dist / self.prototype_tau, dim=-1)
+        prob = torch.matmul(assignment, assignment.transpose(1, 2))
+        return self._normalize_relation_prob(prob)
+
+    def _patch_probability(self, x):
+        transformed = self._patch_frequency(x)
+        pairwise_prob = self._pairwise_probability(transformed)
+        if self.prototypes is None:
+            return pairwise_prob
+
+        prototype_prob = self._prototype_probability(transformed)
+        if self.prototype_mix >= 1.0:
+            return prototype_prob
+        prob = (1.0 - self.prototype_mix) * pairwise_prob + self.prototype_mix * prototype_prob
+        return self._normalize_relation_prob(prob)
 
     def _sample_patch_mask(self, prob, is_training):
         if is_training:
@@ -217,6 +255,10 @@ class TimeFilter_Backbone(nn.Module):
         pcm_strength=1.0,
         pcm_patch_graph='all_patches',
         pcm_eval_threshold=0.0,
+        pcm_num_prototypes=0,
+        pcm_prototype_tau=1.0,
+        pcm_prototype_mix=1.0,
+        pcm_prototype_init_scale=0.02,
     ):
         super().__init__()
         self.dim = hidden_dim
@@ -239,6 +281,10 @@ class TimeFilter_Backbone(nn.Module):
             strength=pcm_strength,
             patch_graph=pcm_patch_graph,
             eval_threshold=pcm_eval_threshold,
+            num_prototypes=pcm_num_prototypes,
+            prototype_tau=pcm_prototype_tau,
+            prototype_mix=pcm_prototype_mix,
+            prototype_init_scale=pcm_prototype_init_scale,
         ) if self.use_pcm_graph else None
 
     def forward(self, x, alpha=0.5, is_training=False, patch_series=None):

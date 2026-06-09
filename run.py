@@ -45,7 +45,7 @@ if __name__ == '__main__':
     parser.add_argument('--mask_rate', type=float, default=0.25, help='mask ratio')
 
     # anomaly detection task
-    parser.add_argument('--anomaly_ratio', type=float, default=0.25, help='prior anomaly ratio (%)')
+    parser.add_argument('--anomaly_ratio', type=float, default=0.25, help='prior anomaly ratio percent')
 
     # model define
     parser.add_argument('--top_k', type=int, default=5, help='for TimesBlock')
@@ -99,6 +99,14 @@ if __name__ == '__main__':
                         help='control same-index patch-token edges or all patch-token edges')
     parser.add_argument('--pcm_eval_threshold', type=float, default=0.0,
                         help='if >0, binarize PCM probabilities by this threshold during evaluation')
+    parser.add_argument('--pcm_num_prototypes', type=int, default=0,
+                        help='number of learnable spectral prototypes for prototype-based PCM; 0 disables it')
+    parser.add_argument('--pcm_prototype_tau', type=float, default=1.0,
+                        help='temperature for soft assignment from patch tokens to PCM prototypes')
+    parser.add_argument('--pcm_prototype_mix', type=float, default=1.0,
+                        help='blend ratio of prototype PCM with pairwise PCM, 1 means prototype-only')
+    parser.add_argument('--pcm_prototype_init_scale', type=float, default=0.02,
+                        help='initialization scale for learnable PCM prototypes')
 
     # optimization
     parser.add_argument('--num_workers', type=int, default=1, help='data loader num workers')
@@ -166,11 +174,27 @@ if __name__ == '__main__':
     else:
         Exp = Exp_Long_Term_Forecast
 
+    def tag_value(value):
+        return str(value).replace('-', 'm').replace('.', 'p')
+
+    method_tag = 'pa{}_pf{}_ff{}_tf{}_pcm{}_ps{}_pg{}_pk{}_pt{}_pm{}'.format(
+        args.patch_len,
+        args.use_patch_filters,
+        args.use_frequency_filter,
+        args.use_temporal_filter,
+        args.use_pcm_graph,
+        tag_value(args.pcm_strength),
+        args.pcm_patch_graph,
+        args.pcm_num_prototypes,
+        tag_value(args.pcm_prototype_tau),
+        tag_value(args.pcm_prototype_mix),
+    )
+
     if args.is_training:
         for ii in range(args.itr):
             # setting record of experiments
             exp = Exp(args)  # set experiments
-            setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_fc{}_eb{}_dt{}_{}_{}'.format(
+            setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_fc{}_eb{}_dt{}_{}_{}_{}'.format(
                 args.task_name,
                 args.model_id,
                 args.model,
@@ -187,6 +211,7 @@ if __name__ == '__main__':
                 args.factor,
                 args.embed,
                 args.distil,
+                method_tag,
                 args.des, ii)
 
             print('>>>>>>>start training : {}>>>>>>>>>>>>>>>>>>>>>>>>>>'.format(setting))
@@ -197,7 +222,7 @@ if __name__ == '__main__':
             torch.cuda.empty_cache()
     else:
         ii = 0
-        setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_fc{}_eb{}_dt{}_{}_{}'.format(
+        setting = '{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_fc{}_eb{}_dt{}_{}_{}_{}'.format(
             args.task_name,
             args.model_id,
             args.model,
@@ -214,6 +239,7 @@ if __name__ == '__main__':
             args.factor,
             args.embed,
             args.distil,
+            method_tag,
             args.des, ii)
 
         exp = Exp(args)  # set experiments

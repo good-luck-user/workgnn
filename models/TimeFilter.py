@@ -161,6 +161,10 @@ class Model(nn.Module):
             pcm_strength=getattr(configs, 'pcm_strength', 1.0),
             pcm_patch_graph=getattr(configs, 'pcm_patch_graph', 'all_patches'),
             pcm_eval_threshold=getattr(configs, 'pcm_eval_threshold', 0.0),
+            pcm_num_prototypes=getattr(configs, 'pcm_num_prototypes', 0),
+            pcm_prototype_tau=getattr(configs, 'pcm_prototype_tau', 1.0),
+            pcm_prototype_mix=getattr(configs, 'pcm_prototype_mix', 1.0),
+            pcm_prototype_init_scale=getattr(configs, 'pcm_prototype_init_scale', 0.02),
         )
         
         # head

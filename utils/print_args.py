@@ -42,6 +42,8 @@ def print_args(args):
     print(f'  {"Freq Filter:":<20}{args.use_frequency_filter!s:<20}{"Temporal Filter:":<20}{args.use_temporal_filter!s:<20}')
     print(f'  {"Filter Scale:":<20}{args.filter_scale:<20}{"Sparse Thres:":<20}{args.sparsity_threshold:<20}')
     print(f'  {"PCM Graph:":<20}{args.use_pcm_graph:<20}{"PCM Strength:":<20}{args.pcm_strength:<20}')
+    print(f'  {"PCM Prototypes:":<20}{args.pcm_num_prototypes:<20}{"Proto Tau:":<20}{args.pcm_prototype_tau:<20}')
+    print(f'  {"Proto Mix:":<20}{args.pcm_prototype_mix:<20}{"Proto Init:":<20}{args.pcm_prototype_init_scale:<20}')
     print()
 
     print("\033[1m" + "Run Parameters" + "\033[0m")
