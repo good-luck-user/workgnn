@@ -5,7 +5,7 @@ model_name=TimeFilter
 # 96
 seq_len=96
 
-for pred_len in 96 
+for pred_len in 720
 do
   python -u run.py \
     --task_name long_term_forecast \
@@ -22,7 +22,7 @@ do
     --e_layers 3 \
     --d_layers 1 \
     --factor 3 \
-    --enc_in 862 \e
+    --enc_in 862 \
     --dec_in 862 \
     --c_out 862 \
     --patch_len 96 \
@@ -36,9 +36,16 @@ do
     --train_epochs 40 \
     --itr 1 \
     --use_patch_filters 1 \
-    --use_frequency_filter 1 \
-    --use_temporal_filter 1 \
+    --use_frequency_filter 0 \
+    --use_temporal_filter 0\
     --num_freq_heads 2 \
     --filter_scale 0.02 \
-    --sparsity_threshold 0.03
+    --sparsity_threshold 0.01\
+    --use_pcm_graph 1 \
+    --pcm_strength 0.5 \
+    --pcm_hard 0 \
+    --pcm_patch_graph same_patch \
+    --pcm_num_prototypes 8 \
+    --pcm_prototype_tau 0.7 \
+    --pcm_prototype_mix 1.0
 done

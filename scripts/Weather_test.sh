@@ -5,7 +5,7 @@ model_name=TimeFilter
 # 96
 seq_len=96
 
-for pred_len in 336 
+for pred_len in 96 
 do
   python -u run.py \
     --task_name long_term_forecast \
@@ -29,14 +29,8 @@ do
     --des 'Exp' \
     --d_model 128 \
     --d_ff 256 \
-    --dropout 0.2 \
+    --dropout 0.3 \
     --learning_rate 0.0005 \
     --batch_size 32 \
-    --itr 1\
-    --use_patch_filters 1 \
-    --use_frequency_filter 1 \
-    --use_temporal_filter 1 \
-    --num_freq_heads 2 \
-    --filter_scale 0.02 \
-    --sparsity_threshold 0.05
+    --itr 1
 done

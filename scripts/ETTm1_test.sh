@@ -1,7 +1,7 @@
-export CUDA_VISIBLE_DEVICES=1
+export CUDA_VISIBLE_DEVICES=3
 
 model_name=TimeFilter
-seq_len=96
+seq_len=672
 
 for pred_len in 96
 do
@@ -46,3 +46,5 @@ python -u run.py \
   --pcm_prototype_tau 0.7 \
   --pcm_prototype_mix 1.0
 done
+
+

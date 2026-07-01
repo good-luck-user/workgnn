@@ -37,7 +37,8 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         return criterion
     
     def vali(self, vali_data, vali_loader, criterion):
-        total_loss = []
+        total_squared_error = 0.0
+        total_elements = 0
         self.model.eval()
         with torch.no_grad():
             for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(vali_loader):
@@ -53,10 +54,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 pred = outputs.detach().cpu()
                 true = batch_y.detach().cpu()
 
-                loss = criterion(pred, true)
-
-                total_loss.append(loss)
-        total_loss = np.average(total_loss)
+                squared_error = (pred - true) ** 2
+                total_squared_error += squared_error.sum().item()
+                total_elements += squared_error.numel()
+        total_loss = total_squared_error / total_elements
         self.model.train()
         return total_loss
 

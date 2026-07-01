@@ -33,7 +33,20 @@ python -u run.py \
   --d_model 512\
   --d_ff 512\
   --dropout 0.5 \
-  --itr 1
+  --itr 1\
+  --use_patch_filters 1 \
+  --use_frequency_filter 0 \
+  --use_temporal_filter 0\
+  --num_freq_heads 2 \
+  --filter_scale 0.02 \
+  --sparsity_threshold 0.01\
+  --use_pcm_graph 1 \
+  --pcm_strength 0.5 \
+  --pcm_hard 0 \
+  --pcm_patch_graph same_patch \
+  --pcm_num_prototypes 8 \
+  --pcm_prototype_tau 0.7 \
+  --pcm_prototype_mix 1.0
 done
 
 for pred_len in 192 336 720
@@ -64,7 +77,20 @@ python -u run.py \
   --d_model 512\
   --d_ff 512\
   --dropout 0.4 \
-  --itr 1
+  --itr 1\
+  --use_patch_filters 1 \
+  --use_frequency_filter 0 \
+  --use_temporal_filter 0\
+  --num_freq_heads 2 \
+  --filter_scale 0.02 \
+  --sparsity_threshold 0.01\
+  --use_pcm_graph 1 \
+  --pcm_strength 0.5 \
+  --pcm_hard 0 \
+  --pcm_patch_graph same_patch \
+  --pcm_num_prototypes 8 \
+  --pcm_prototype_tau 0.7 \
+  --pcm_prototype_mix 1.0
 done
 
 

@@ -1,4 +1,4 @@
-export CUDA_VISIBLE_DEVICES=1
+export CUDA_VISIBLE_DEVICES=2
 
 model_name=TimeFilter
 
@@ -36,12 +36,15 @@ python -u run.py \
   --itr 1\
   --use_patch_filters 1 \
   --use_frequency_filter 0 \
-  --use_temporal_filter 1 \
+  --use_temporal_filter 0\
   --num_freq_heads 2 \
   --filter_scale 0.02 \
-  --sparsity_threshold 0.05\
+  --sparsity_threshold 0.01\
   --use_pcm_graph 1 \
   --pcm_strength 0.5 \
   --pcm_hard 0 \
-  --pcm_patch_graph same_patch
+  --pcm_patch_graph same_patch \
+  --pcm_num_prototypes 8 \
+  --pcm_prototype_tau 0.7 \
+  --pcm_prototype_mix 1.0
 done

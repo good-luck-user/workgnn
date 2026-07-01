@@ -24,24 +24,27 @@ python -u run.py \
   --enc_in 7 \
   --dec_in 7 \
   --c_out 7 \
-  --dropout 0.3 \
+  --dropout 0.8 \
   --patch_len 2 \
   --pos 0 \
-  --des 'PF_tuned' \
+  --des 'Exp' \
   --learning_rate 0.0001 \
   --batch_size 32 \
-  --train_epochs 20 \
+  --train_epochs 10 \
   --d_model 128 \
   --d_ff 256 \
   --itr 1 \
   --use_patch_filters 1 \
   --use_frequency_filter 0 \
-  --use_temporal_filter 1\
+  --use_temporal_filter 0\
   --num_freq_heads 2 \
   --filter_scale 0.02 \
   --sparsity_threshold 0.01\
- --use_pcm_graph 1 \
-  --pcm_strength 0.6 \
+  --use_pcm_graph 1 \
+  --pcm_strength 0.5 \
   --pcm_hard 0 \
-  --pcm_patch_graph same_patch
+  --pcm_patch_graph same_patch \
+  --pcm_num_prototypes 8 \
+  --pcm_prototype_tau 0.7 \
+  --pcm_prototype_mix 1.0
 done
