@@ -1,12 +1,13 @@
 import os
 import torch
-from models import TimeFilter
+from models import AutoHFormer, TimeFilter
 
 
 class Exp_Basic(object):
     def __init__(self, args):
         self.args = args
         self.model_dict = {
+            'AutoHFormer': AutoHFormer,
             'TimeFilter': TimeFilter
         }
         self.device = self._acquire_device()

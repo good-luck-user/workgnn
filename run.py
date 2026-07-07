@@ -16,12 +16,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='PatchTST')
 
     # basic config
-    parser.add_argument('--task_name', type=str, required=True, default='long_term_forecast',
+    parser.add_argument('--task_name', type=str, default='long_term_forecast',
                         help='task name, options:[long_term_forecast, short_term_forecast, imputation, classification, anomaly_detection]')
     parser.add_argument('--is_training', type=int, required=True, default=1, help='status')
     parser.add_argument('--model_id', type=str, required=True, default='test', help='model id')
     parser.add_argument('--model', type=str, required=True, default='PatchTST',
                         help='model name, options: [Autoformer, Transformer, TimesNet]')
+    parser.add_argument('--random_seed', type=int, default=2021, help='random seed')
 
     # data loader
     parser.add_argument('--data', type=str, required=True, default='ETTh1', help='dataset type')
@@ -74,10 +75,21 @@ if __name__ == '__main__':
     parser.add_argument('--decomp_method', type=str, default='moving_avg',
                         help='method of series decompsition, only support moving_avg or dft_decomp')
     parser.add_argument('--use_norm', type=int, default=1, help='whether to use normalize; True 1 False 0')
+    parser.add_argument('--class_strategy', type=str, default='projection',
+                        help='projection strategy for inverted-token transformer models')
     parser.add_argument('--down_sampling_layers', type=int, default=0, help='num of down sampling layers')
     parser.add_argument('--down_sampling_window', type=int, default=1, help='down sampling window size')
     parser.add_argument('--down_sampling_method', type=str, default='avg',
                         help='down sampling method, only support avg, max, conv')
+    parser.add_argument('--window_size', type=int, default=32, help='AutoHFormer local attention window size')
+    parser.add_argument('--gamma', type=float, default=0.5, help='AutoHFormer temporal attention decay initialization')
+    parser.add_argument('--d_k', type=int, default=None, help='AutoHFormer key projection dimension per head')
+    parser.add_argument('--d_v', type=int, default=None, help='AutoHFormer value projection dimension per head')
+    parser.add_argument('--hidden_dim', type=int, default=64, help='AutoHFormer hidden dimension')
+    parser.add_argument('--beta', type=float, default=0.1, help='AutoHFormer attention bias parameter')
+    parser.add_argument('--attn_decay_type', type=str, default='powerLaw', help='AutoHFormer attention decay type')
+    parser.add_argument('--attn_decay_scale', type=float, default=0.5, help='AutoHFormer attention decay scale')
+    parser.add_argument('--stride', type=int, default=8, help='AutoHFormer patch stride')
     
     # TimeFilter
     parser.add_argument('--patch_len', type=int, default=16, help='length of patch')
@@ -156,6 +168,9 @@ if __name__ == '__main__':
     parser.add_argument('--extra_tag', type=str, default="", help="Anything extra")
 
     args = parser.parse_args()
+    random.seed(args.random_seed)
+    torch.manual_seed(args.random_seed)
+    np.random.seed(args.random_seed)
     args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
 
     if args.use_gpu and args.use_multi_gpu:
@@ -177,18 +192,32 @@ if __name__ == '__main__':
     def tag_value(value):
         return str(value).replace('-', 'm').replace('.', 'p')
 
-    method_tag = 'pa{}_pf{}_ff{}_tf{}_pcm{}_ps{}_pg{}_pk{}_pt{}_pm{}'.format(
-        args.patch_len,
-        args.use_patch_filters,
-        args.use_frequency_filter,
-        args.use_temporal_filter,
-        args.use_pcm_graph,
-        tag_value(args.pcm_strength),
-        args.pcm_patch_graph,
-        args.pcm_num_prototypes,
-        tag_value(args.pcm_prototype_tau),
-        tag_value(args.pcm_prototype_mix),
-    )
+    if args.model == 'AutoHFormer':
+        method_tag = 'ahf_hd{}_ws{}_gm{}_dk{}_dv{}_bt{}_ad{}_as{}_pa{}_st{}'.format(
+            args.hidden_dim,
+            args.window_size,
+            tag_value(args.gamma),
+            args.d_k,
+            args.d_v,
+            tag_value(args.beta),
+            args.attn_decay_type,
+            tag_value(args.attn_decay_scale),
+            args.patch_len,
+            args.stride,
+        )
+    else:
+        method_tag = 'pa{}_pf{}_ff{}_tf{}_pcm{}_ps{}_pg{}_pk{}_pt{}_pm{}'.format(
+            args.patch_len,
+            args.use_patch_filters,
+            args.use_frequency_filter,
+            args.use_temporal_filter,
+            args.use_pcm_graph,
+            tag_value(args.pcm_strength),
+            args.pcm_patch_graph,
+            args.pcm_num_prototypes,
+            tag_value(args.pcm_prototype_tau),
+            tag_value(args.pcm_prototype_mix),
+        )
 
     if args.is_training:
         for ii in range(args.itr):

@@ -35,6 +35,12 @@ class Exp_Long_Term_Forecast(Exp_Basic):
     def _select_criterion(self):
         criterion = nn.MSELoss()
         return criterion
+
+    def _run_model(self, batch_x, batch_x_mark=None, is_training=False):
+        if self.args.model == 'AutoHFormer':
+            batch_x_mark = batch_x_mark.float().to(self.device) if batch_x_mark is not None else None
+            return self.model(batch_x, batch_x_mark, is_training=is_training)
+        return self.model(batch_x, is_training=is_training)
     
     def vali(self, vali_data, vali_loader, criterion):
         total_squared_error = 0.0
@@ -46,7 +52,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 batch_y = batch_y.float()
 
                 # encoder - decoder
-                outputs, _ = self.model(batch_x, is_training=False)
+                outputs, _ = self._run_model(batch_x, batch_x_mark, is_training=False)
                 f_dim = -1 if self.args.features == 'MS' else 0
                 outputs = outputs[:, -self.args.pred_len:, f_dim:]
                 batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
@@ -94,7 +100,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 batch_y = batch_y.float().to(self.device)
 
                 # encoder - decoder
-                outputs, moe_loss = self.model(batch_x, is_training=True)
+                outputs, moe_loss = self._run_model(batch_x, batch_x_mark, is_training=True)
 
                 f_dim = -1 if self.args.features == 'MS' else 0
                 outputs = outputs[:, -self.args.pred_len:, f_dim:]
@@ -155,7 +161,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 batch_y = batch_y.float().to(self.device)
 
                 # encoder - decoder
-                outputs, _ = self.model(batch_x, is_training=False)
+                outputs, _ = self._run_model(batch_x, batch_x_mark, is_training=False)
 
                 f_dim = -1 if self.args.features == 'MS' else 0
                 outputs = outputs[:, -self.args.pred_len:, :]

@@ -1,0 +1,17 @@
+{
+  "search_result": "search_results/ETTm1_pred96_coordinate_20260618_133336",
+  "method_label": "Ours",
+  "output_dir": "prediction_comparison/figures_ettm1_pred96_best",
+  "filename": "ettm1_pred96_best",
+  "plot_feature": "OT",
+  "sample_index": null,
+  "auto_search": 1024,
+  "max_samples": null,
+  "highlight": "none",
+  "show_split": true,
+  "inverse": false,
+  "save_arrays": false,
+  "dpi": 600,
+  "device": "auto",
+  "result_runs": []
+}
