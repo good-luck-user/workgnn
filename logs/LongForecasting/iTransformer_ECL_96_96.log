@@ -1,0 +1,657 @@
+Args in experiment:
+[1mExperiment[0m
+  task: long_term_forecast          model: iTransformer
+  model_id: ECL_96_96               seed: 2023
+
+[1mData[0m
+  data: custom                      path: ./data/electricity.csv
+  features: M                       target: OT
+  freq: h
+
+[1mForecast[0m
+  seq/label/pred: 96/48/96          enc/dec/out: 321/321/321
+
+[1mArchitecture[0m
+  d_model: 512                      n_heads: 8
+  e_layers: 3                       d_ff: 512
+  dropout: 0.1                      embed: timeF
+  activation: gelu
+
+[1miTransformer[0m
+  class_strategy: projection        use_norm: 1
+
+[1mTraining[0m
+  epochs: 10                        batch_size: 16
+  lr: 0.0005                        patience: 3
+  loss: MSE                         lradj: type1
+  itr: 1                            amp: 0
+
+[1mRuntime[0m
+  device: gpu:0                     workers: 10
+
+Use GPU: cuda:0
+>>>>>>>start training : long_term_forecast_ECL_96_96_iTransformer_custom_ftM_sl96_ll48_pl96_dm512_nh8_el3_dl1_df512_fc1_ebtimeF_dtTrue_itr_csprojection_un1_Exp_0>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 18221
+val 2537
+test 5165
+	iters: 100, epoch: 1 | loss: 0.2022667
+	speed: 0.1880s/iter; left time: 2121.2342s
+	iters: 200, epoch: 1 | loss: 0.2487814
+	speed: 0.1529s/iter; left time: 1709.2942s
+	iters: 300, epoch: 1 | loss: 0.2123169
+	speed: 0.1503s/iter; left time: 1665.4013s
+	iters: 400, epoch: 1 | loss: 0.1722091
+	speed: 0.1607s/iter; left time: 1764.8267s
+	iters: 500, epoch: 1 | loss: 0.2337060
+	speed: 0.1633s/iter; left time: 1776.4096s
+	iters: 600, epoch: 1 | loss: 0.1632890
+	speed: 0.1672s/iter; left time: 1802.3142s
+	iters: 700, epoch: 1 | loss: 0.1865923
+	speed: 0.1550s/iter; left time: 1655.7292s
+	iters: 800, epoch: 1 | loss: 0.1519591
+	speed: 0.1627s/iter; left time: 1721.7041s
+	iters: 900, epoch: 1 | loss: 0.1620013
+	speed: 0.1671s/iter; left time: 1750.9959s
+	iters: 1000, epoch: 1 | loss: 0.1585725
+	speed: 0.1699s/iter; left time: 1763.4026s
+	iters: 1100, epoch: 1 | loss: 0.1637025
+	speed: 0.1689s/iter; left time: 1736.4273s
+Epoch: 1 cost time: 186.35768508911133
+Epoch: 1, Steps: 1138 | Train Loss: 0.1923044 Vali Loss: 0.1466167 Test Loss: 0.1678226
+Validation loss decreased (inf --> 0.146617).  Saving model ...
+Updating learning rate to 0.0005
+	iters: 100, epoch: 2 | loss: 0.1752205
+	speed: 3.9700s/iter; left time: 40267.7466s
+	iters: 200, epoch: 2 | loss: 0.1947455
+	speed: 0.1436s/iter; left time: 1441.9090s
+	iters: 300, epoch: 2 | loss: 0.1609013
+	speed: 0.1451s/iter; left time: 1442.4310s
+	iters: 400, epoch: 2 | loss: 0.1709034
+	speed: 0.1433s/iter; left time: 1410.4436s
+	iters: 500, epoch: 2 | loss: 0.1484420
+	speed: 0.1462s/iter; left time: 1424.2179s
+	iters: 600, epoch: 2 | loss: 0.1911568
+	speed: 0.1398s/iter; left time: 1347.6210s
+	iters: 700, epoch: 2 | loss: 0.1392742
+	speed: 0.1481s/iter; left time: 1413.0059s
+	iters: 800, epoch: 2 | loss: 0.1619017
+	speed: 0.1486s/iter; left time: 1403.3609s
+	iters: 900, epoch: 2 | loss: 0.1366831
+	speed: 0.1407s/iter; left time: 1314.8144s
+	iters: 1000, epoch: 2 | loss: 0.1526586
+	speed: 0.1428s/iter; left time: 1319.9781s
+	iters: 1100, epoch: 2 | loss: 0.1988062
+	speed: 0.1442s/iter; left time: 1318.5286s
+Epoch: 2 cost time: 164.6856415271759
+Epoch: 2, Steps: 1138 | Train Loss: 0.1646351 Vali Loss: 0.1384179 Test Loss: 0.1588434
+Validation loss decreased (0.146617 --> 0.138418).  Saving model ...
+Updating learning rate to 0.00025
+	iters: 100, epoch: 3 | loss: 0.1652188
+	speed: 4.6323s/iter; left time: 41713.8748s
+	iters: 200, epoch: 3 | loss: 0.1532910
+	speed: 0.2017s/iter; left time: 1796.0748s
+	iters: 300, epoch: 3 | loss: 0.1520303
+	speed: 0.2065s/iter; left time: 1818.0081s
+	iters: 400, epoch: 3 | loss: 0.1417688
+	speed: 0.1978s/iter; left time: 1722.1177s
+	iters: 500, epoch: 3 | loss: 0.1460800
+	speed: 0.2006s/iter; left time: 1726.1304s
+	iters: 600, epoch: 3 | loss: 0.1476967
+	speed: 0.2073s/iter; left time: 1762.7223s
+	iters: 700, epoch: 3 | loss: 0.1311344
+	speed: 0.2236s/iter; left time: 1879.1906s
+	iters: 800, epoch: 3 | loss: 0.1642613
+	speed: 0.2100s/iter; left time: 1744.1530s
+	iters: 900, epoch: 3 | loss: 0.1368103
+	speed: 0.1995s/iter; left time: 1636.6585s
+	iters: 1000, epoch: 3 | loss: 0.1482406
+	speed: 0.2082s/iter; left time: 1687.2775s
+	iters: 1100, epoch: 3 | loss: 0.1389219
+	speed: 0.2011s/iter; left time: 1609.5095s
+Epoch: 3 cost time: 235.64673829078674
+Epoch: 3, Steps: 1138 | Train Loss: 0.1531087 Vali Loss: 0.1329336 Test Loss: 0.1542738
+Validation loss decreased (0.138418 --> 0.132934).  Saving model ...
+Updating learning rate to 0.000125
+	iters: 100, epoch: 4 | loss: 0.1929234
+	speed: 6.7360s/iter; left time: 52992.4109s
+	iters: 200, epoch: 4 | loss: 0.1252806
+	speed: 0.2443s/iter; left time: 1897.3815s
+	iters: 300, epoch: 4 | loss: 0.1540851
+	speed: 0.2359s/iter; left time: 1808.9666s
+	iters: 400, epoch: 4 | loss: 0.1431034
+	speed: 0.2396s/iter; left time: 1812.7784s
+	iters: 500, epoch: 4 | loss: 0.1608152
+	speed: 0.2347s/iter; left time: 1752.1879s
+	iters: 600, epoch: 4 | loss: 0.1404015
+	speed: 0.2449s/iter; left time: 1804.3787s
+	iters: 700, epoch: 4 | loss: 0.1364823
+	speed: 0.2592s/iter; left time: 1883.9319s
+	iters: 800, epoch: 4 | loss: 0.1947282
+	speed: 0.2851s/iter; left time: 2043.2503s
+	iters: 900, epoch: 4 | loss: 0.1548687
+	speed: 0.2696s/iter; left time: 1905.6034s
+	iters: 1000, epoch: 4 | loss: 0.1494306
+	speed: 0.2616s/iter; left time: 1822.7121s
+	iters: 1100, epoch: 4 | loss: 0.1691178
+	speed: 0.2717s/iter; left time: 1865.9135s
+Epoch: 4 cost time: 289.7296578884125
+Epoch: 4, Steps: 1138 | Train Loss: 0.1468899 Vali Loss: 0.1291519 Test Loss: 0.1498079
+Validation loss decreased (0.132934 --> 0.129152).  Saving model ...
+Updating learning rate to 6.25e-05
+	iters: 100, epoch: 5 | loss: 0.1500138
+	speed: 6.5093s/iter; left time: 43800.8348s
+	iters: 200, epoch: 5 | loss: 0.1304215
+	speed: 0.2643s/iter; left time: 1752.0610s
+	iters: 300, epoch: 5 | loss: 0.1362987
+	speed: 0.2361s/iter; left time: 1541.2396s
+	iters: 400, epoch: 5 | loss: 0.1516888
+	speed: 0.2237s/iter; left time: 1438.1851s
+	iters: 500, epoch: 5 | loss: 0.1370060
+	speed: 0.2283s/iter; left time: 1445.1564s
+	iters: 600, epoch: 5 | loss: 0.1789232
+	speed: 0.2347s/iter; left time: 1461.6606s
+	iters: 700, epoch: 5 | loss: 0.1503682
+	speed: 0.2363s/iter; left time: 1448.3569s
+	iters: 800, epoch: 5 | loss: 0.1413841
+	speed: 0.2521s/iter; left time: 1519.7170s
+	iters: 900, epoch: 5 | loss: 0.1368106
+	speed: 0.2466s/iter; left time: 1462.3174s
+	iters: 1000, epoch: 5 | loss: 0.1818261
+	speed: 0.2483s/iter; left time: 1447.4155s
+	iters: 1100, epoch: 5 | loss: 0.1469010
+	speed: 0.2390s/iter; left time: 1369.3534s
+Epoch: 5 cost time: 278.73025608062744
+Epoch: 5, Steps: 1138 | Train Loss: 0.1428024 Vali Loss: 0.1285723 Test Loss: 0.1489899
+Validation loss decreased (0.129152 --> 0.128572).  Saving model ...
+Updating learning rate to 3.125e-05
+	iters: 100, epoch: 6 | loss: 0.1613685
+	speed: 6.7080s/iter; left time: 37504.3285s
+	iters: 200, epoch: 6 | loss: 0.1409236
+	speed: 0.2655s/iter; left time: 1457.9949s
+	iters: 300, epoch: 6 | loss: 0.1447970
+	speed: 0.2635s/iter; left time: 1420.2849s
+	iters: 400, epoch: 6 | loss: 0.1508581
+	speed: 0.2501s/iter; left time: 1323.0416s
+	iters: 500, epoch: 6 | loss: 0.1371719
+	speed: 0.2650s/iter; left time: 1375.6432s
+	iters: 600, epoch: 6 | loss: 0.1781790
+	speed: 0.2698s/iter; left time: 1373.3515s
+	iters: 700, epoch: 6 | loss: 0.1540801
+	speed: 0.2790s/iter; left time: 1392.7385s
+	iters: 800, epoch: 6 | loss: 0.1362869
+	speed: 0.2673s/iter; left time: 1307.2000s
+	iters: 900, epoch: 6 | loss: 0.1510150
+	speed: 0.2717s/iter; left time: 1301.8271s
+	iters: 1000, epoch: 6 | loss: 0.1330123
+	speed: 0.2659s/iter; left time: 1247.4144s
+	iters: 1100, epoch: 6 | loss: 0.1594635
+	speed: 0.2373s/iter; left time: 1089.2898s
+Epoch: 6 cost time: 297.61971950531006
+Epoch: 6, Steps: 1138 | Train Loss: 0.1401061 Vali Loss: 0.1279748 Test Loss: 0.1485218
+Validation loss decreased (0.128572 --> 0.127975).  Saving model ...
+Updating learning rate to 1.5625e-05
+	iters: 100, epoch: 7 | loss: 0.1249173
+	speed: 6.5103s/iter; left time: 28990.4954s
+	iters: 200, epoch: 7 | loss: 0.1221759
+	speed: 0.2273s/iter; left time: 989.5870s
+	iters: 300, epoch: 7 | loss: 0.1214769
+	speed: 0.2361s/iter; left time: 1004.2243s
+	iters: 400, epoch: 7 | loss: 0.1557779
+	speed: 0.2243s/iter; left time: 931.4945s
+	iters: 500, epoch: 7 | loss: 0.1280921
+	speed: 0.2450s/iter; left time: 992.8517s
+	iters: 600, epoch: 7 | loss: 0.1376498
+	speed: 0.2420s/iter; left time: 956.6753s
+	iters: 700, epoch: 7 | loss: 0.1619570
+	speed: 0.2419s/iter; left time: 932.1435s
+	iters: 800, epoch: 7 | loss: 0.1304046
+	speed: 0.2462s/iter; left time: 923.8512s
+	iters: 900, epoch: 7 | loss: 0.1232131
+	speed: 0.2515s/iter; left time: 918.8359s
+	iters: 1000, epoch: 7 | loss: 0.1354941
+	speed: 0.2606s/iter; left time: 925.9582s
+	iters: 1100, epoch: 7 | loss: 0.1247018
+	speed: 0.2720s/iter; left time: 939.3426s
+Epoch: 7 cost time: 279.1924777030945
+Epoch: 7, Steps: 1138 | Train Loss: 0.1385863 Vali Loss: 0.1276971 Test Loss: 0.1481339
+Validation loss decreased (0.127975 --> 0.127697).  Saving model ...
+Updating learning rate to 7.8125e-06
+	iters: 100, epoch: 8 | loss: 0.1357141
+	speed: 6.2417s/iter; left time: 20691.1636s
+	iters: 200, epoch: 8 | loss: 0.1398803
+	speed: 0.2299s/iter; left time: 739.2704s
+	iters: 300, epoch: 8 | loss: 0.1204582
+	speed: 0.2247s/iter; left time: 699.8924s
+	iters: 400, epoch: 8 | loss: 0.1418712
+	speed: 0.2332s/iter; left time: 703.2247s
+	iters: 500, epoch: 8 | loss: 0.1253387
+	speed: 0.2318s/iter; left time: 675.6874s
+	iters: 600, epoch: 8 | loss: 0.1242039
+	speed: 0.2573s/iter; left time: 724.1988s
+	iters: 700, epoch: 8 | loss: 0.1174656
+	speed: 0.2725s/iter; left time: 739.7324s
+	iters: 800, epoch: 8 | loss: 0.1367189
+	speed: 0.2675s/iter; left time: 699.4260s
+	iters: 900, epoch: 8 | loss: 0.1267161
+	speed: 0.2665s/iter; left time: 670.3022s
+	iters: 1000, epoch: 8 | loss: 0.1275651
+	speed: 0.2573s/iter; left time: 621.4112s
+	iters: 1100, epoch: 8 | loss: 0.1653037
+	speed: 0.2680s/iter; left time: 620.4937s
+Epoch: 8 cost time: 286.5069954395294
+Epoch: 8, Steps: 1138 | Train Loss: 0.1377667 Vali Loss: 0.1275319 Test Loss: 0.1479369
+Validation loss decreased (0.127697 --> 0.127532).  Saving model ...
+Updating learning rate to 3.90625e-06
+	iters: 100, epoch: 9 | loss: 0.1193614
+	speed: 6.4621s/iter; left time: 14067.8889s
+	iters: 200, epoch: 9 | loss: 0.1694132
+	speed: 0.2444s/iter; left time: 507.5677s
+	iters: 300, epoch: 9 | loss: 0.1140159
+	speed: 0.2425s/iter; left time: 479.3953s
+	iters: 400, epoch: 9 | loss: 0.1417529
+	speed: 0.2359s/iter; left time: 442.7657s
+	iters: 500, epoch: 9 | loss: 0.1568908
+	speed: 0.2369s/iter; left time: 420.8974s
+	iters: 600, epoch: 9 | loss: 0.1291790
+	speed: 0.2454s/iter; left time: 411.4543s
+	iters: 700, epoch: 9 | loss: 0.1309957
+	speed: 0.2533s/iter; left time: 399.4322s
+	iters: 800, epoch: 9 | loss: 0.1315306
+	speed: 0.2407s/iter; left time: 355.4770s
+	iters: 900, epoch: 9 | loss: 0.1472148
+	speed: 0.2299s/iter; left time: 316.6063s
+	iters: 1000, epoch: 9 | loss: 0.1593816
+	speed: 0.2324s/iter; left time: 296.7446s
+	iters: 1100, epoch: 9 | loss: 0.1243146
+	speed: 0.2309s/iter; left time: 271.7832s
+Epoch: 9 cost time: 273.5418848991394
+Epoch: 9, Steps: 1138 | Train Loss: 0.1372863 Vali Loss: 0.1278156 Test Loss: 0.1480776
+EarlyStopping counter: 1 out of 3
+Updating learning rate to 1.953125e-06
+	iters: 100, epoch: 10 | loss: 0.1436517
+	speed: 6.3402s/iter; left time: 6587.4321s
+	iters: 200, epoch: 10 | loss: 0.1298564
+	speed: 0.2325s/iter; left time: 218.3012s
+	iters: 300, epoch: 10 | loss: 0.1326144
+	speed: 0.2447s/iter; left time: 205.3321s
+	iters: 400, epoch: 10 | loss: 0.1627010
+	speed: 0.2419s/iter; left time: 178.7399s
+	iters: 500, epoch: 10 | loss: 0.1402031
+	speed: 0.2419s/iter; left time: 154.5983s
+	iters: 600, epoch: 10 | loss: 0.1443515
+	speed: 0.2469s/iter; left time: 133.0634s
+	iters: 700, epoch: 10 | loss: 0.1611702
+	speed: 0.2668s/iter; left time: 117.1179s
+	iters: 800, epoch: 10 | loss: 0.1309247
+	speed: 0.2621s/iter; left time: 88.8489s
+	iters: 900, epoch: 10 | loss: 0.1336765
+	speed: 0.2641s/iter; left time: 63.1090s
+	iters: 1000, epoch: 10 | loss: 0.1534352
+	speed: 0.2599s/iter; left time: 36.1296s
+	iters: 1100, epoch: 10 | loss: 0.1340138
+	speed: 0.2610s/iter; left time: 10.1797s
+Epoch: 10 cost time: 288.3634841442108
+Epoch: 10, Steps: 1138 | Train Loss: 0.1371117 Vali Loss: 0.1275953 Test Loss: 0.1479791
+EarlyStopping counter: 2 out of 3
+Updating learning rate to 9.765625e-07
+>>>>>>>testing : long_term_forecast_ECL_96_96_iTransformer_custom_ftM_sl96_ll48_pl96_dm512_nh8_el3_dl1_df512_fc1_ebtimeF_dtTrue_itr_csprojection_un1_Exp_0<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+test 5165
+mse:0.14793738722801208, mae:0.23941558599472046
+Args in experiment:
+[1mExperiment[0m
+  task: long_term_forecast          model: iTransformer
+  model_id: ECL_96_96               seed: 2023
+
+[1mData[0m
+  data: custom                      path: ./data/electricity.csv
+  features: M                       target: OT
+  freq: h
+
+[1mForecast[0m
+  seq/label/pred: 96/48/96          enc/dec/out: 321/321/321
+
+[1mArchitecture[0m
+  d_model: 512                      n_heads: 6
+  e_layers: 2                       d_ff: 512
+  dropout: 0.1                      embed: timeF
+  activation: gelu
+
+[1miTransformer[0m
+  class_strategy: projection        use_norm: 1
+
+[1mTraining[0m
+  epochs: 10                        batch_size: 16
+  lr: 0.0005                        patience: 3
+  loss: MSE                         lradj: type1
+  itr: 1                            amp: 0
+
+[1mRuntime[0m
+  device: gpu:0                     workers: 10
+
+Use GPU: cuda:0
+>>>>>>>start training : long_term_forecast_ECL_96_96_iTransformer_custom_ftM_sl96_ll48_pl96_dm512_nh6_el2_dl1_df512_fc1_ebtimeF_dtTrue_itr_csprojection_un1_Exp_0>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 18221
+val 2537
+test 5165
+	iters: 100, epoch: 1 | loss: 0.2196953
+	speed: 0.1892s/iter; left time: 2134.7032s
+	iters: 200, epoch: 1 | loss: 0.2101346
+	speed: 0.1704s/iter; left time: 1905.6105s
+	iters: 300, epoch: 1 | loss: 0.2284141
+	speed: 0.1856s/iter; left time: 2056.7953s
+	iters: 400, epoch: 1 | loss: 0.2002075
+	speed: 0.1704s/iter; left time: 1871.5810s
+	iters: 500, epoch: 1 | loss: 0.1845272
+	speed: 0.1733s/iter; left time: 1885.3118s
+	iters: 600, epoch: 1 | loss: 0.2221914
+	speed: 0.1811s/iter; left time: 1952.7334s
+	iters: 700, epoch: 1 | loss: 0.1663119
+	speed: 0.1715s/iter; left time: 1831.3461s
+	iters: 800, epoch: 1 | loss: 0.1916256
+	speed: 0.1752s/iter; left time: 1853.7338s
+	iters: 900, epoch: 1 | loss: 0.1826051
+	speed: 0.1779s/iter; left time: 1865.0646s
+	iters: 1000, epoch: 1 | loss: 0.1494406
+	speed: 0.1784s/iter; left time: 1852.1648s
+	iters: 1100, epoch: 1 | loss: 0.1908169
+	speed: 0.1861s/iter; left time: 1913.7115s
+Epoch: 1 cost time: 201.97625613212585
+Args in experiment:
+[1mExperiment[0m
+  task: long_term_forecast          model: iTransformer
+  model_id: ECL_96_96               seed: 2023
+
+[1mData[0m
+  data: custom                      path: ./data/electricity.csv
+  features: M                       target: OT
+  freq: h
+
+[1mForecast[0m
+  seq/label/pred: 96/48/96          enc/dec/out: 321/321/321
+
+[1mArchitecture[0m
+  d_model: 512                      n_heads: 6
+  e_layers: 2                       d_ff: 512
+  dropout: 0.1                      embed: timeF
+  activation: gelu
+
+[1miTransformer[0m
+  class_strategy: projection        use_norm: 1
+
+[1mTraining[0m
+  epochs: 10                        batch_size: 16
+  lr: 0.001                         patience: 3
+  loss: MSE                         lradj: type1
+  itr: 1                            amp: 0
+
+[1mRuntime[0m
+  device: gpu:0                     workers: 10
+
+Use GPU: cuda:0
+>>>>>>>start training : long_term_forecast_ECL_96_96_iTransformer_custom_ftM_sl96_ll48_pl96_dm512_nh6_el2_dl1_df512_fc1_ebtimeF_dtTrue_itr_csprojection_un1_Exp_0>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 18221
+val 2537
+test 5165
+	iters: 100, epoch: 1 | loss: 0.2133832
+	speed: 0.1568s/iter; left time: 1768.8060s
+	iters: 200, epoch: 1 | loss: 0.2059936
+	speed: 0.1330s/iter; left time: 1487.5393s
+	iters: 300, epoch: 1 | loss: 0.2223367
+	speed: 0.1240s/iter; left time: 1373.6494s
+	iters: 400, epoch: 1 | loss: 0.1990422
+	speed: 0.1188s/iter; left time: 1304.1179s
+	iters: 500, epoch: 1 | loss: 0.1846633
+	speed: 0.1312s/iter; left time: 1427.8446s
+	iters: 600, epoch: 1 | loss: 0.2196758
+	speed: 0.1252s/iter; left time: 1349.9739s
+	iters: 700, epoch: 1 | loss: 0.1652420
+	speed: 0.1255s/iter; left time: 1340.4837s
+	iters: 800, epoch: 1 | loss: 0.1922223
+	speed: 0.1291s/iter; left time: 1365.5596s
+	iters: 900, epoch: 1 | loss: 0.1868773
+	speed: 0.1219s/iter; left time: 1277.1979s
+	iters: 1000, epoch: 1 | loss: 0.1491521
+	speed: 0.1246s/iter; left time: 1293.4989s
+	iters: 1100, epoch: 1 | loss: 0.1906159
+	speed: 0.1332s/iter; left time: 1369.0284s
+Epoch: 1 cost time: 146.97071027755737
+Epoch: 1, Steps: 1138 | Train Loss: 0.1943676 Vali Loss: 0.1490469 Test Loss: 0.1690312
+Validation loss decreased (inf --> 0.149047).  Saving model ...
+Updating learning rate to 0.001
+	iters: 100, epoch: 2 | loss: 0.1804748
+	speed: 3.3966s/iter; left time: 34452.1896s
+	iters: 200, epoch: 2 | loss: 0.1715063
+	speed: 0.1259s/iter; left time: 1264.6358s
+	iters: 300, epoch: 2 | loss: 0.1702297
+	speed: 0.1239s/iter; left time: 1232.0458s
+	iters: 400, epoch: 2 | loss: 0.1587729
+	speed: 0.1282s/iter; left time: 1262.2993s
+	iters: 500, epoch: 2 | loss: 0.1719457
+	speed: 0.1278s/iter; left time: 1245.3300s
+	iters: 600, epoch: 2 | loss: 0.1733461
+	speed: 0.1380s/iter; left time: 1330.6125s
+	iters: 700, epoch: 2 | loss: 0.1720744
+	speed: 0.1310s/iter; left time: 1250.0869s
+	iters: 800, epoch: 2 | loss: 0.1416227
+	speed: 0.1281s/iter; left time: 1209.9693s
+	iters: 900, epoch: 2 | loss: 0.1628028
+	speed: 0.1217s/iter; left time: 1137.0355s
+	iters: 1000, epoch: 2 | loss: 0.2074054
+	speed: 0.1252s/iter; left time: 1157.6794s
+	iters: 1100, epoch: 2 | loss: 0.1942818
+	speed: 0.1292s/iter; left time: 1180.8652s
+Epoch: 2 cost time: 147.1724705696106
+Epoch: 2, Steps: 1138 | Train Loss: 0.1706132 Vali Loss: 0.1429949 Test Loss: 0.1635470
+Validation loss decreased (0.149047 --> 0.142995).  Saving model ...
+Updating learning rate to 0.0005
+	iters: 100, epoch: 3 | loss: 0.1750614
+	speed: 3.3410s/iter; left time: 30085.8980s
+	iters: 200, epoch: 3 | loss: 0.1795635
+	speed: 0.1307s/iter; left time: 1163.9680s
+	iters: 300, epoch: 3 | loss: 0.1374924
+	speed: 0.1233s/iter; left time: 1085.8658s
+	iters: 400, epoch: 3 | loss: 0.1513412
+	speed: 0.1277s/iter; left time: 1111.7221s
+	iters: 500, epoch: 3 | loss: 0.1457131
+	speed: 0.1305s/iter; left time: 1123.3632s
+	iters: 600, epoch: 3 | loss: 0.1491376
+	speed: 0.1282s/iter; left time: 1090.4672s
+	iters: 700, epoch: 3 | loss: 0.1551674
+	speed: 0.1290s/iter; left time: 1084.1846s
+	iters: 800, epoch: 3 | loss: 0.1436617
+	speed: 0.1241s/iter; left time: 1030.7372s
+	iters: 900, epoch: 3 | loss: 0.1590050
+	speed: 0.1193s/iter; left time: 978.8227s
+	iters: 1000, epoch: 3 | loss: 0.1941280
+	speed: 0.1199s/iter; left time: 972.0540s
+	iters: 1100, epoch: 3 | loss: 0.1354291
+	speed: 0.1115s/iter; left time: 892.2643s
+Epoch: 3 cost time: 142.55520009994507
+Epoch: 3, Steps: 1138 | Train Loss: 0.1570375 Vali Loss: 0.1347664 Test Loss: 0.1552316
+Validation loss decreased (0.142995 --> 0.134766).  Saving model ...
+Updating learning rate to 0.00025
+	iters: 100, epoch: 4 | loss: 0.1561921
+	speed: 3.2246s/iter; left time: 25368.1691s
+	iters: 200, epoch: 4 | loss: 0.1812937
+	speed: 0.1181s/iter; left time: 917.3947s
+	iters: 300, epoch: 4 | loss: 0.1363313
+	speed: 0.1198s/iter; left time: 918.4236s
+	iters: 400, epoch: 4 | loss: 0.1404774
+	speed: 0.1167s/iter; left time: 883.2894s
+	iters: 500, epoch: 4 | loss: 0.1422229
+	speed: 0.1217s/iter; left time: 908.6446s
+	iters: 600, epoch: 4 | loss: 0.1516014
+	speed: 0.1143s/iter; left time: 842.0276s
+	iters: 700, epoch: 4 | loss: 0.1482720
+	speed: 0.1245s/iter; left time: 904.7801s
+	iters: 800, epoch: 4 | loss: 0.1468199
+	speed: 0.1253s/iter; left time: 898.1315s
+	iters: 900, epoch: 4 | loss: 0.1520996
+	speed: 0.1266s/iter; left time: 894.3342s
+	iters: 1000, epoch: 4 | loss: 0.1550851
+	speed: 0.1345s/iter; left time: 937.0231s
+	iters: 1100, epoch: 4 | loss: 0.2096971
+	speed: 0.1234s/iter; left time: 847.7011s
+Epoch: 4 cost time: 139.1551353931427
+Epoch: 4, Steps: 1138 | Train Loss: 0.1506089 Vali Loss: 0.1310089 Test Loss: 0.1512375
+Validation loss decreased (0.134766 --> 0.131009).  Saving model ...
+Updating learning rate to 0.000125
+	iters: 100, epoch: 5 | loss: 0.1401390
+	speed: 3.0527s/iter; left time: 20541.7541s
+	iters: 200, epoch: 5 | loss: 0.1872542
+	speed: 0.1164s/iter; left time: 771.4383s
+	iters: 300, epoch: 5 | loss: 0.1394642
+	speed: 0.1187s/iter; left time: 775.1697s
+	iters: 400, epoch: 5 | loss: 0.1489216
+	speed: 0.1109s/iter; left time: 713.0748s
+	iters: 500, epoch: 5 | loss: 0.1349650
+	speed: 0.1133s/iter; left time: 716.9721s
+	iters: 600, epoch: 5 | loss: 0.1515104
+	speed: 0.1141s/iter; left time: 711.0273s
+	iters: 700, epoch: 5 | loss: 0.1466531
+	speed: 0.1215s/iter; left time: 744.8547s
+	iters: 800, epoch: 5 | loss: 0.1506241
+	speed: 0.1146s/iter; left time: 691.2025s
+	iters: 900, epoch: 5 | loss: 0.1313541
+	speed: 0.1114s/iter; left time: 660.1970s
+	iters: 1000, epoch: 5 | loss: 0.1357475
+	speed: 0.1160s/iter; left time: 676.2365s
+	iters: 1100, epoch: 5 | loss: 0.1423831
+	speed: 0.1154s/iter; left time: 661.3233s
+Epoch: 5 cost time: 132.58901977539062
+Epoch: 5, Steps: 1138 | Train Loss: 0.1462256 Vali Loss: 0.1289675 Test Loss: 0.1497317
+Validation loss decreased (0.131009 --> 0.128968).  Saving model ...
+Updating learning rate to 6.25e-05
+	iters: 100, epoch: 6 | loss: 0.1289838
+	speed: 3.0617s/iter; left time: 17118.0655s
+	iters: 200, epoch: 6 | loss: 0.1335257
+	speed: 0.1225s/iter; left time: 672.8488s
+	iters: 300, epoch: 6 | loss: 0.1349754
+	speed: 0.1138s/iter; left time: 613.4537s
+	iters: 400, epoch: 6 | loss: 0.1279030
+	speed: 0.1196s/iter; left time: 632.9489s
+	iters: 500, epoch: 6 | loss: 0.1595479
+	speed: 0.1214s/iter; left time: 630.2478s
+	iters: 600, epoch: 6 | loss: 0.1229567
+	speed: 0.1159s/iter; left time: 590.1730s
+	iters: 700, epoch: 6 | loss: 0.1533293
+	speed: 0.1155s/iter; left time: 576.5777s
+	iters: 800, epoch: 6 | loss: 0.1269303
+	speed: 0.1211s/iter; left time: 592.3971s
+	iters: 900, epoch: 6 | loss: 0.1592314
+	speed: 0.1181s/iter; left time: 565.5789s
+	iters: 1000, epoch: 6 | loss: 0.1593667
+	speed: 0.1124s/iter; left time: 527.4037s
+	iters: 1100, epoch: 6 | loss: 0.1196267
+	speed: 0.1230s/iter; left time: 564.6056s
+Epoch: 6 cost time: 135.1204812526703
+Epoch: 6, Steps: 1138 | Train Loss: 0.1433306 Vali Loss: 0.1277400 Test Loss: 0.1487775
+Validation loss decreased (0.128968 --> 0.127740).  Saving model ...
+Updating learning rate to 3.125e-05
+	iters: 100, epoch: 7 | loss: 0.1576901
+	speed: 3.0678s/iter; left time: 13660.9251s
+	iters: 200, epoch: 7 | loss: 0.1436701
+	speed: 0.1133s/iter; left time: 493.1394s
+	iters: 300, epoch: 7 | loss: 0.1468575
+	speed: 0.1097s/iter; left time: 466.5805s
+	iters: 400, epoch: 7 | loss: 0.1357492
+	speed: 0.1136s/iter; left time: 471.9718s
+	iters: 500, epoch: 7 | loss: 0.1289169
+	speed: 0.1117s/iter; left time: 452.6088s
+	iters: 600, epoch: 7 | loss: 0.1328878
+	speed: 0.1063s/iter; left time: 420.0900s
+	iters: 700, epoch: 7 | loss: 0.1286373
+	speed: 0.1133s/iter; left time: 436.5337s
+	iters: 800, epoch: 7 | loss: 0.1410177
+	speed: 0.1117s/iter; left time: 419.2301s
+	iters: 900, epoch: 7 | loss: 0.1563356
+	speed: 0.1145s/iter; left time: 418.1772s
+	iters: 1000, epoch: 7 | loss: 0.1560014
+	speed: 0.1052s/iter; left time: 373.8761s
+	iters: 1100, epoch: 7 | loss: 0.1326588
+	speed: 0.1133s/iter; left time: 391.3500s
+Epoch: 7 cost time: 127.98046255111694
+Epoch: 7, Steps: 1138 | Train Loss: 0.1416961 Vali Loss: 0.1284980 Test Loss: 0.1488479
+EarlyStopping counter: 1 out of 3
+Updating learning rate to 1.5625e-05
+	iters: 100, epoch: 8 | loss: 0.1270652
+	speed: 3.0761s/iter; left time: 10197.1813s
+	iters: 200, epoch: 8 | loss: 0.1435807
+	speed: 0.1130s/iter; left time: 363.3993s
+	iters: 300, epoch: 8 | loss: 0.1268241
+	speed: 0.1214s/iter; left time: 378.1882s
+	iters: 400, epoch: 8 | loss: 0.1296687
+	speed: 0.1157s/iter; left time: 348.8175s
+	iters: 500, epoch: 8 | loss: 0.1401811
+	speed: 0.1199s/iter; left time: 349.5241s
+	iters: 600, epoch: 8 | loss: 0.1228514
+	speed: 0.1190s/iter; left time: 335.0272s
+	iters: 700, epoch: 8 | loss: 0.1311307
+	speed: 0.1151s/iter; left time: 312.4831s
+	iters: 800, epoch: 8 | loss: 0.1465387
+	speed: 0.1104s/iter; left time: 288.6420s
+	iters: 900, epoch: 8 | loss: 0.1322574
+	speed: 0.1045s/iter; left time: 262.8309s
+	iters: 1000, epoch: 8 | loss: 0.1229853
+	speed: 0.1145s/iter; left time: 276.4716s
+	iters: 1100, epoch: 8 | loss: 0.1645463
+	speed: 0.1202s/iter; left time: 278.3642s
+Epoch: 8 cost time: 131.80257487297058
+Epoch: 8, Steps: 1138 | Train Loss: 0.1406810 Vali Loss: 0.1275638 Test Loss: 0.1481258
+Validation loss decreased (0.127740 --> 0.127564).  Saving model ...
+Updating learning rate to 7.8125e-06
+	iters: 100, epoch: 9 | loss: 0.1236844
+	speed: 3.1283s/iter; left time: 6810.3110s
+	iters: 200, epoch: 9 | loss: 0.1349860
+	speed: 0.1267s/iter; left time: 263.0979s
+	iters: 300, epoch: 9 | loss: 0.1250006
+	speed: 0.1267s/iter; left time: 250.4357s
+	iters: 400, epoch: 9 | loss: 0.1207194
+	speed: 0.1225s/iter; left time: 229.8867s
+	iters: 500, epoch: 9 | loss: 0.1516183
+	speed: 0.1170s/iter; left time: 207.8572s
+	iters: 600, epoch: 9 | loss: 0.1522763
+	speed: 0.1121s/iter; left time: 187.9252s
+	iters: 700, epoch: 9 | loss: 0.1639756
+	speed: 0.1060s/iter; left time: 167.1993s
+	iters: 800, epoch: 9 | loss: 0.1178701
+	speed: 0.1122s/iter; left time: 165.6911s
+	iters: 900, epoch: 9 | loss: 0.1345874
+	speed: 0.1155s/iter; left time: 159.0864s
+	iters: 1000, epoch: 9 | loss: 0.1266589
+	speed: 0.1107s/iter; left time: 141.3782s
+	iters: 1100, epoch: 9 | loss: 0.1462414
+	speed: 0.1188s/iter; left time: 139.7834s
+Epoch: 9 cost time: 135.21880650520325
+Epoch: 9, Steps: 1138 | Train Loss: 0.1401566 Vali Loss: 0.1276694 Test Loss: 0.1482683
+EarlyStopping counter: 1 out of 3
+Updating learning rate to 3.90625e-06
+	iters: 100, epoch: 10 | loss: 0.1397623
+	speed: 3.0867s/iter; left time: 3207.0471s
+	iters: 200, epoch: 10 | loss: 0.1302146
+	speed: 0.1060s/iter; left time: 99.4939s
+	iters: 300, epoch: 10 | loss: 0.1510676
+	speed: 0.1134s/iter; left time: 95.1128s
+	iters: 400, epoch: 10 | loss: 0.1284651
+	speed: 0.1130s/iter; left time: 83.4934s
+	iters: 500, epoch: 10 | loss: 0.1616799
+	speed: 0.1110s/iter; left time: 70.9158s
+	iters: 600, epoch: 10 | loss: 0.1211648
+	speed: 0.1184s/iter; left time: 63.8320s
+	iters: 700, epoch: 10 | loss: 0.1596451
+	speed: 0.1134s/iter; left time: 49.7968s
+	iters: 800, epoch: 10 | loss: 0.1277661
+	speed: 0.1149s/iter; left time: 38.9356s
+	iters: 900, epoch: 10 | loss: 0.1397590
+	speed: 0.1110s/iter; left time: 26.5184s
+	iters: 1000, epoch: 10 | loss: 0.1324119
+	speed: 0.1085s/iter; left time: 15.0757s
+	iters: 1100, epoch: 10 | loss: 0.1324858
+	speed: 0.1097s/iter; left time: 4.2796s
+Epoch: 10 cost time: 127.9433217048645
+Epoch: 10, Steps: 1138 | Train Loss: 0.1398877 Vali Loss: 0.1278828 Test Loss: 0.1483799
+EarlyStopping counter: 2 out of 3
+Updating learning rate to 1.953125e-06
+>>>>>>>testing : long_term_forecast_ECL_96_96_iTransformer_custom_ftM_sl96_ll48_pl96_dm512_nh6_el2_dl1_df512_fc1_ebtimeF_dtTrue_itr_csprojection_un1_Exp_0<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+test 5165
+mse:0.14812569320201874, mae:0.23980188369750977

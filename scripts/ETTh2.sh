@@ -1,6 +1,6 @@
 export CUDA_VISIBLE_DEVICES=7
 
-model_name=TimeFilter
+model_name=PPCG
 seq_len=96
 
 for pred_len in 96

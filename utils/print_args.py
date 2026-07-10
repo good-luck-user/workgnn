@@ -1,65 +1,173 @@
+import os
+
+
+COL_WIDTH = 34
+
+
+def _bold(text):
+    return "\033[1m" + text + "\033[0m"
+
+
+def _has(args, name):
+    return hasattr(args, name)
+
+
+def _get(args, name, default=None):
+    return getattr(args, name, default)
+
+
+def _format(value):
+    if isinstance(value, bool):
+        return str(int(value))
+    if value is None:
+        return "-"
+    return str(value)
+
+
+def _join(args, names, sep='/'):
+    return sep.join(_format(_get(args, name)) for name in names)
+
+
+def _section(title, items, columns=2):
+    items = [(label, value) for label, value in items if value is not None]
+    if not items:
+        return
+
+    print(_bold(title))
+    for start in range(0, len(items), columns):
+        row = items[start:start + columns]
+        cells = [f'{label}: {_format(value)}' for label, value in row]
+        print('  ' + ''.join(cell.ljust(COL_WIDTH) for cell in cells).rstrip())
+    print()
+
+
+def _data_path(args):
+    root_path = _get(args, 'root_path')
+    data_path = _get(args, 'data_path')
+    if not root_path:
+        return data_path
+    if not data_path:
+        return root_path
+    return os.path.join(root_path, data_path)
+
+
+def _device(args):
+    if not _get(args, 'use_gpu', False):
+        return 'cpu'
+    if _get(args, 'use_multi_gpu', False):
+        return f"gpu:{_get(args, 'devices', '-')}"
+    return f"gpu:{_get(args, 'gpu', 0)}"
+
+
+def _model_items(args):
+    model = _get(args, 'model', '')
+    if model == 'AutoHFormer':
+        return (
+            'AutoHFormer',
+            [
+                ('hidden/window', _join(args, ['hidden_dim', 'window_size'])),
+                ('gamma/beta', _join(args, ['gamma', 'beta'])),
+                ('d_k/d_v', _join(args, ['d_k', 'd_v'])),
+                ('decay', f"{_format(_get(args, 'attn_decay_type'))}@{_format(_get(args, 'attn_decay_scale'))}"),
+                ('patch/stride', _join(args, ['patch_len', 'stride'])),
+            ],
+        )
+
+    if model == 'iTransformer':
+        return (
+            'iTransformer',
+            [
+                ('class_strategy', _get(args, 'class_strategy')),
+                ('use_norm', _get(args, 'use_norm')),
+            ],
+        )
+
+    if model == 'DUET':
+        return (
+            'DUET',
+            [
+                ('CI/norm', _join(args, ['CI', 'norm'])),
+                ('experts/k', _join(args, ['num_experts', 'k'])),
+                ('hidden/fc_drop', _join(args, ['hidden_size', 'fc_dropout'])),
+                ('patch_len', _get(args, 'patch_len')),
+                ('noisy_gating', _get(args, 'noisy_gating')),
+            ],
+        )
+
+    items = [
+        ('patch_len', _get(args, 'patch_len')),
+        ('pos', _get(args, 'pos')),
+        ('freq_filter', _get(args, 'use_frequency_filter')),
+        ('temp_filter', _get(args, 'use_temporal_filter')),
+        ('freq_heads', _get(args, 'num_freq_heads')),
+        ('filter_scale', _get(args, 'filter_scale')),
+        ('sparse_thres', _get(args, 'sparsity_threshold')),
+    ]
+
+    if _has(args, 'use_pcm_graph'):
+        items.extend([
+            ('pcm_graph', _get(args, 'use_pcm_graph')),
+            ('pcm_strength', _get(args, 'pcm_strength')),
+            ('pcm_hard', _get(args, 'pcm_hard')),
+            ('pcm_scope', _get(args, 'pcm_patch_graph')),
+            ('pcm_proto', _get(args, 'pcm_num_prototypes')),
+            ('proto_tau/mix', _join(args, ['pcm_prototype_tau', 'pcm_prototype_mix'])),
+        ])
+
+    return ('Patch Graph Filter', items)
+
+
 def print_args(args):
-    print("\033[1m" + "Basic Config" + "\033[0m")
-    print(f'  {"Task Name:":<20}{args.task_name:<20}{"Is Training:":<20}{args.is_training:<20}')
-    print(f'  {"Model ID:":<20}{args.model_id:<20}{"Model:":<20}{args.model:<20}')
-    print()
+    _section('Experiment', [
+        ('task', _get(args, 'task_name')),
+        ('model', _get(args, 'model')),
+        ('model_id', _get(args, 'model_id')),
+        ('seed', _get(args, 'random_seed')),
+    ])
 
-    print("\033[1m" + "Data Loader" + "\033[0m")
-    print(f'  {"Data:":<20}{args.data:<20}{"Root Path:":<20}{args.root_path:<20}')
-    print(f'  {"Data Path:":<20}{args.data_path:<20}{"Features:":<20}{args.features:<20}')
-    print(f'  {"Target:":<20}{args.target:<20}{"Freq:":<20}{args.freq:<20}')
-    print(f'  {"Checkpoints:":<20}{args.checkpoints:<20}')
-    print()
+    _section('Data', [
+        ('data', _get(args, 'data')),
+        ('path', _data_path(args)),
+        ('features', _get(args, 'features')),
+        ('target', _get(args, 'target')),
+        ('freq', _get(args, 'freq')),
+    ])
 
-    if args.task_name in ['long_term_forecast', 'short_term_forecast']:
-        print("\033[1m" + "Forecasting Task" + "\033[0m")
-        print(f'  {"Seq Len:":<20}{args.seq_len:<20}{"Label Len:":<20}{args.label_len:<20}')
-        print(f'  {"Pred Len:":<20}{args.pred_len:<20}{"Seasonal Patterns:":<20}{args.seasonal_patterns:<20}')
-        print(f'  {"Inverse:":<20}{args.inverse:<20}')
-        print()
+    if _get(args, 'task_name') in ['long_term_forecast', 'short_term_forecast']:
+        _section('Forecast', [
+            ('seq/label/pred', _join(args, ['seq_len', 'label_len', 'pred_len'])),
+            ('enc/dec/out', _join(args, ['enc_in', 'dec_in', 'c_out'])),
+        ])
+    elif _get(args, 'task_name') == 'imputation':
+        _section('Imputation', [('mask_rate', _get(args, 'mask_rate'))])
+    elif _get(args, 'task_name') == 'anomaly_detection':
+        _section('Anomaly Detection', [('anomaly_ratio', _get(args, 'anomaly_ratio'))])
 
-    if args.task_name == 'imputation':
-        print("\033[1m" + "Imputation Task" + "\033[0m")
-        print(f'  {"Mask Rate:":<20}{args.mask_rate:<20}')
-        print()
+    _section('Architecture', [
+        ('d_model', _get(args, 'd_model')),
+        ('n_heads', _get(args, 'n_heads')),
+        ('e_layers', _get(args, 'e_layers')),
+        ('d_ff', _get(args, 'd_ff')),
+        ('dropout', _get(args, 'dropout')),
+        ('embed', _get(args, 'embed')),
+        ('activation', _get(args, 'activation')),
+    ])
 
-    if args.task_name == 'anomaly_detection':
-        print("\033[1m" + "Anomaly Detection Task" + "\033[0m")
-        print(f'  {"Anomaly Ratio:":<20}{args.anomaly_ratio:<20}')
-        print()
+    title, items = _model_items(args)
+    _section(title, items)
 
-    print("\033[1m" + "Model Parameters" + "\033[0m")
-    print(f'  {"Top k:":<20}{args.top_k:<20}{"Num Kernels:":<20}{args.num_kernels:<20}')
-    print(f'  {"Enc In:":<20}{args.enc_in:<20}{"Dec In:":<20}{args.dec_in:<20}')
-    print(f'  {"C Out:":<20}{args.c_out:<20}{"d model:":<20}{args.d_model:<20}')
-    print(f'  {"n heads:":<20}{args.n_heads:<20}{"e layers:":<20}{args.e_layers:<20}')
-    print(f'  {"d layers:":<20}{args.d_layers:<20}{"d FF:":<20}{args.d_ff:<20}')
-    print(f'  {"Moving Avg:":<20}{args.moving_avg:<20}{"Factor:":<20}{args.factor:<20}')
-    print(f'  {"Distil:":<20}{args.distil:<20}{"Dropout:":<20}{args.dropout:<20}')
-    print(f'  {"Embed:":<20}{args.embed:<20}{"Activation:":<20}{args.activation:<20}')
-    print(f'  {"Output Attention:":<20}{args.output_attention:<20}')
-    print(f'  {"Patch Filters:":<20}{args.use_patch_filters:<20}{"Freq Heads:":<20}{args.num_freq_heads:<20}')
-    print(f'  {"Freq Filter:":<20}{args.use_frequency_filter!s:<20}{"Temporal Filter:":<20}{args.use_temporal_filter!s:<20}')
-    print(f'  {"Filter Scale:":<20}{args.filter_scale:<20}{"Sparse Thres:":<20}{args.sparsity_threshold:<20}')
-    print(f'  {"PCM Graph:":<20}{args.use_pcm_graph:<20}{"PCM Strength:":<20}{args.pcm_strength:<20}')
-    print(f'  {"PCM Prototypes:":<20}{args.pcm_num_prototypes:<20}{"Proto Tau:":<20}{args.pcm_prototype_tau:<20}')
-    print(f'  {"Proto Mix:":<20}{args.pcm_prototype_mix:<20}{"Proto Init:":<20}{args.pcm_prototype_init_scale:<20}')
-    print()
+    _section('Training', [
+        ('epochs', _get(args, 'train_epochs')),
+        ('batch_size', _get(args, 'batch_size')),
+        ('lr', _get(args, 'learning_rate')),
+        ('patience', _get(args, 'patience')),
+        ('loss', _get(args, 'loss')),
+        ('lradj', _get(args, 'lradj')),
+        ('itr', _get(args, 'itr')),
+        ('amp', _get(args, 'use_amp')),
+    ])
 
-    print("\033[1m" + "Run Parameters" + "\033[0m")
-    print(f'  {"Num Workers:":<20}{args.num_workers:<20}{"Itr:":<20}{args.itr:<20}')
-    print(f'  {"Train Epochs:":<20}{args.train_epochs:<20}{"Batch Size:":<20}{args.batch_size:<20}')
-    print(f'  {"Patience:":<20}{args.patience:<20}{"Learning Rate:":<20}{args.learning_rate:<20}')
-    print(f'  {"Des:":<20}{args.des:<20}{"Loss:":<20}{args.loss:<20}')
-    print(f'  {"Lradj:":<20}{args.lradj:<20}{"Use Amp:":<20}{args.use_amp:<20}')
-    print()
-
-    print("\033[1m" + "GPU" + "\033[0m")
-    print(f'  {"Use GPU:":<20}{args.use_gpu:<20}{"GPU:":<20}{args.gpu:<20}')
-    print(f'  {"Use Multi GPU:":<20}{args.use_multi_gpu:<20}{"Devices:":<20}{args.devices:<20}')
-    print()
-
-    print("\033[1m" + "De-stationary Projector Params" + "\033[0m")
-    p_hidden_dims_str = ', '.join(map(str, args.p_hidden_dims))
-    print(f'  {"P Hidden Dims:":<20}{p_hidden_dims_str:<20}{"P Hidden Layers:":<20}{args.p_hidden_layers:<20}') 
-    print()
+    _section('Runtime', [
+        ('device', _device(args)),
+        ('workers', _get(args, 'num_workers')),
+    ])

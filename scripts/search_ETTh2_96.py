@@ -110,16 +110,26 @@ DATASET_CONFIGS: Dict[str, Dict] = {
         ),
         96: dict(
             d_model=128, d_ff=256,
-            patch_len=8, dropout=0.9,
+            epochs=15, learning_rate=0.0001, batch_size=32,
+            patch_len=4, dropout=0.8,
             use_patch_filters=1,
-            use_frequency_filter=0, use_temporal_filter=1,
+            use_frequency_filter=0, use_temporal_filter=0,
             num_freq_heads=2, filter_scale=0.02, sparsity_threshold=0.01,
-            use_pcm_graph=1, pcm_strength=0.6, pcm_hard=0,
+            use_pcm_graph=1, pcm_strength=0.9, pcm_hard=0,
             pcm_patch_graph="same_patch", pcm_num_prototypes=4,
-            pcm_prototype_tau=0.1, pcm_prototype_mix=0.8,
+            pcm_prototype_tau=0.5, pcm_prototype_mix=1.0,
         ),
         # 192: dict(...),
-        # 336: dict(...),
+        336: dict(d_model=128, d_ff=256,
+            epochs=15, learning_rate=0.0001, batch_size=32,
+            patch_len=4, dropout=0.8,
+            use_patch_filters=1,
+            use_frequency_filter=1, use_temporal_filter=0,
+            num_freq_heads=2, filter_scale=0.02, sparsity_threshold=0.01,
+            use_pcm_graph=1, pcm_strength=0.9, pcm_hard=0,
+            pcm_patch_graph="all_patches", pcm_num_prototypes=8,
+            pcm_prototype_tau=0.7, pcm_prototype_mix=1.0
+            ),
         # 720: dict(...),
     },
 
@@ -302,22 +312,26 @@ DATASET_CONFIGS: Dict[str, Dict] = {
 }
 
 # --- 搜索空间 ---
+# ETTh2_96 focused grid: keep close to the current best region; PPCG clamps
+# pcm_prototype_mix to [0, 1], so values above 1.0 are redundant.
 GRIDS: Dict[str, list] = {
-    "patch_len":            [2, 4, 8, 16],
-    "dropout":              [0.3, 0.5, 0.7, 0.8],
+    "patch_len":            [2, 4, 6, 8, 12, 16],
+    "dropout":              [0.6, 0.7, 0.8, 0.85, 0.9],
     "use_patch_filters":    [1],
+
     "use_frequency_filter": [0, 1],
     "use_temporal_filter":  [0, 1],
-    "num_freq_heads":       [1, 2],
+    "num_freq_heads":       [1, 2, 4],
     "filter_scale":         [0.005, 0.01, 0.02],
-    "sparsity_threshold":   [0.01, 0.02],
+    "sparsity_threshold":   [0.005, 0.01, 0.02],
+
     "use_pcm_graph":        [1],
-    "pcm_strength":         [0.3, 0.5, 0.7, 0.9],
+    "pcm_strength":         [0.6, 0.7, 0.8, 0.9, 1.0],
     "pcm_hard":             [0],
     "pcm_patch_graph":      ["same_patch", "all_patches"],
-    "pcm_num_prototypes":   [2,4, 8],
-    "pcm_prototype_tau":    [0.5, 0.7, 1.0],
-    "pcm_prototype_mix":    [0.75, 1.0, 1.25],
+    "pcm_num_prototypes":   [2, 4, 8, 12],
+    "pcm_prototype_tau":    [0.3, 0.5, 0.7, 1.0],
+    "pcm_prototype_mix":    [0.5, 0.75, 0.9, 1.0],
 }
 
 # ======================================================================
@@ -579,7 +593,7 @@ def build_command(
         "--root_path",     "./data",
         "--data_path",     meta["data_path"],
         "--model_id",      f"{args.dataset}_search_{args.seq_len}_{args.pred_len}_{run_id}",
-        "--model",         "TimeFilter",
+        "--model",         "PPCG",
         "--data",          meta["data"],
         "--features",      "M",
         "--seq_len",       str(args.seq_len),

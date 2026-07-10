@@ -23,11 +23,20 @@ class AutoHFormerAttentionLayer(nn.Module):
         self.d_model = d_model
         self.gamma = nn.Parameter(torch.ones(1) * gamma)
 
-    def _create_window_mask(self, length, source_length, device):
-        query_idx = torch.arange(length, device=device).unsqueeze(1)
-        key_idx = torch.arange(source_length, device=device).unsqueeze(0)
-        half_window = self.window_size // 2
-        return (key_idx >= query_idx - half_window) & (key_idx <= query_idx + half_window)
+    def _compute_relative_positions(self, length, source_length):
+        t = torch.arange(length).unsqueeze(1)
+        t_prime = torch.arange(source_length).unsqueeze(0)
+        return t - t_prime
+
+    def _create_window_mask(self, length, source_length):
+        device = next(self.parameters()).device
+        t = torch.arange(length, device=device)
+        start = (t - self.window_size // 2).clamp(min=0)
+        end = (t + self.window_size // 2 + 1).clamp(max=source_length)
+        return (
+            (t.view(-1, 1) >= start.view(1, -1))
+            & (t.view(-1, 1) < end.view(1, -1))
+        )
 
     def forward(self, queries, keys, values, attn_mask=None):
         batch_size, length, _ = queries.shape
@@ -40,19 +49,16 @@ class AutoHFormerAttentionLayer(nn.Module):
 
         scores = torch.einsum('blhd,bshd->bhls', queries, keys) / sqrt(self.d_model)
 
-        rel_pos = (
-            torch.arange(length, device=scores.device).unsqueeze(1)
-            - torch.arange(source_length, device=scores.device).unsqueeze(0)
-        )
+        rel_pos = self._compute_relative_positions(length, source_length).to(scores.device)
         decay = torch.exp(-self.gamma * torch.abs(rel_pos))
         scores = scores * decay.unsqueeze(0).unsqueeze(0)
 
-        window_mask = self._create_window_mask(length, source_length, scores.device)
+        window_mask = self._create_window_mask(length, source_length).to(scores.device)
         scores = scores.masked_fill(~window_mask.unsqueeze(0).unsqueeze(0), float('-inf'))
 
         if attn_mask is None:
             attn_mask = TriangularCausalMask(batch_size, length, device=scores.device)
-        scores = scores.masked_fill(attn_mask.mask, float('-inf'))
+        scores.masked_fill_(attn_mask.mask, float('-inf'))
 
         attn = torch.softmax(scores, dim=-1)
         attn = self.dropout(attn)

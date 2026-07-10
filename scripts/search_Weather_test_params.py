@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Search weather TimeFilter parameters from GRIDS and keep the best result.
+"""Search weather PPCG parameters from GRIDS and keep the best result.
 
 Edit GRIDS below to control the search space. The default grid is focused
 around scripts/weather_test.sh for seq_len=96, pred_len=96, and only runs the
 coordinate (round-based) search — there is no exhaustive mode.
 
-Adapted from the ETTh2 TimeFilter search script:
+Adapted from the ETTh2 PPCG search script:
   - data_path/data/enc_in/dec_in/c_out -> weather.csv / custom / 21 / 21 / 21
   - BASE_PARAMS e_layers/learning_rate/patch_len/dropout re-centered to the
     weather baseline (2 / 0.0005 / 48 / 0.3); GRIDS for these three were
@@ -110,7 +110,7 @@ BASE_PARAMS = {
 # coordinate stage always re-tests the current best alongside the candidates.
 # e_layers / patch_len / dropout were re-centered around the new weather
 # baseline (2 / 48 / 0.3, with patch_len choices kept as divisors of seq_len
-# 96). The remaining TimeFilter-specific knobs keep the same neighborhoods
+# 96). The remaining PPCG-specific knobs keep the same neighborhoods
 # used for ETTh2 — tighten/widen as you see fit.
 GRIDS = {
     "e_layers": [1, 2, 3],
@@ -141,7 +141,7 @@ METRIC_RE = re.compile(r"mse:([0-9eE+\-.]+),\s*mae:([0-9eE+\-.]+)")
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Coordinate (round-based) search for scripts/weather_test.sh TimeFilter parameters."
+        description="Coordinate (round-based) search for scripts/weather_test.sh PPCG parameters."
     )
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument(
@@ -390,7 +390,7 @@ def build_command(
         "--model_id",
         f"weather_search_{args.seq_len}_{args.pred_len}_{run_id}",
         "--model",
-        "TimeFilter",
+        "PPCG",
         "--data",
         "custom",
         "--features",

@@ -429,7 +429,7 @@ def build_command(
         "--root_path",     "./data",
         "--data_path",     data_path,
         "--model_id",      f"{dataset}_search_{args.seq_len}_{args.pred_len}_{run_id}",
-        "--model",         "TimeFilter",
+        "--model",         "PPCG",
         "--data",          dataset,
         "--features",      "M",
         "--seq_len",       str(args.seq_len),

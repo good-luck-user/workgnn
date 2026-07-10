@@ -23,22 +23,12 @@ class Model(nn.Module):
         )
         self.class_strategy = getattr(configs, 'class_strategy', 'projection')
 
-        d_keys = getattr(configs, 'd_k', None)
-        d_values = getattr(configs, 'd_v', None)
-        window_size = getattr(configs, 'window_size', 32)
-        gamma = getattr(configs, 'gamma', 0.5)
-
         self.encoder = Encoder(
             [
                 EncoderLayer(
                     AutoHFormerAttentionLayer(
                         configs.d_model,
                         configs.n_heads,
-                        d_keys=d_keys,
-                        d_values=d_values,
-                        dropout=configs.dropout,
-                        window_size=window_size,
-                        gamma=gamma,
                     ),
                     configs.d_model,
                     configs.d_ff,

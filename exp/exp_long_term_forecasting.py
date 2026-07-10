@@ -33,16 +33,29 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         return model_optim
 
     def _select_criterion(self):
-        criterion = nn.MSELoss()
-        return criterion
+        loss_name = str(getattr(self.args, 'loss', 'MSE')).upper()
+        if loss_name == 'MAE':
+            return nn.L1Loss()
+        if loss_name in ['HUBER', 'HUBERLOSS']:
+            return nn.HuberLoss(delta=0.5)
+        return nn.MSELoss()
 
     def _run_model(self, batch_x, batch_x_mark=None, is_training=False):
         if self.args.model == 'AutoHFormer':
             batch_x_mark = batch_x_mark.float().to(self.device) if batch_x_mark is not None else None
             return self.model(batch_x, batch_x_mark, is_training=is_training)
+        if self.args.model == 'iTransformer':
+            if 'PEMS' in self.args.data or 'Solar' in self.args.data:
+                batch_x_mark = None
+            else:
+                batch_x_mark = batch_x_mark.float().to(self.device) if batch_x_mark is not None else None
+            return self.model(batch_x, batch_x_mark, is_training=is_training)
+        if self.args.model == 'DUET':
+            return self.model(batch_x, is_training=is_training)
         return self.model(batch_x, is_training=is_training)
     
     def vali(self, vali_data, vali_loader, criterion):
+        total_loss = []
         total_squared_error = 0.0
         total_elements = 0
         self.model.eval()
@@ -57,13 +70,21 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 outputs = outputs[:, -self.args.pred_len:, f_dim:]
                 batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
 
-                pred = outputs.detach().cpu()
-                true = batch_y.detach().cpu()
+                if self.args.model in ['AutoHFormer', 'iTransformer', 'DUET']:
+                    loss = criterion(outputs, batch_y)
+                    total_loss.append(loss.item())
+                else:
+                    pred = outputs.detach().cpu()
+                    true = batch_y.detach().cpu()
 
-                squared_error = (pred - true) ** 2
-                total_squared_error += squared_error.sum().item()
-                total_elements += squared_error.numel()
-        total_loss = total_squared_error / total_elements
+                    squared_error = (pred - true) ** 2
+                    total_squared_error += squared_error.sum().item()
+                    total_elements += squared_error.numel()
+        total_loss = (
+            np.average(total_loss)
+            if self.args.model in ['AutoHFormer', 'iTransformer', 'DUET']
+            else total_squared_error / total_elements
+        )
         self.model.train()
         return total_loss
 
@@ -79,7 +100,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         time_now = time.time()
 
         train_steps = len(train_loader)
-        early_stopping = EarlyStopping(patience=self.args.patience, verbose=True)
+        early_stopping = EarlyStopping(
+            patience=self.args.patience,
+            verbose=True,
+            save_best_only=self.args.model in ['AutoHFormer', 'iTransformer', 'DUET'],
+        )
 
         model_optim = self._select_optimizer()
         criterion = self._select_criterion()
@@ -105,8 +130,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 f_dim = -1 if self.args.features == 'MS' else 0
                 outputs = outputs[:, -self.args.pred_len:, f_dim:]
                 batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                alpha = 0.05
-                loss = criterion(outputs, batch_y) + alpha * moe_loss
+                if self.args.model in ['AutoHFormer', 'iTransformer']:
+                    loss = criterion(outputs, batch_y)
+                elif self.args.model == 'DUET':
+                    loss = criterion(outputs, batch_y) + moe_loss
+                else:
+                    alpha = 0.05
+                    loss = criterion(outputs, batch_y) + alpha * moe_loss
                 train_loss.append(loss.item())
 
                 if (i + 1) % 100 == 0:

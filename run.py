@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 import torch
 from exp.exp_long_term_forecasting import Exp_Long_Term_Forecast
 from exp.exp_short_term_forecasting import Exp_Short_Term_Forecast
@@ -90,8 +91,18 @@ if __name__ == '__main__':
     parser.add_argument('--attn_decay_type', type=str, default='powerLaw', help='AutoHFormer attention decay type')
     parser.add_argument('--attn_decay_scale', type=float, default=0.5, help='AutoHFormer attention decay scale')
     parser.add_argument('--stride', type=int, default=8, help='AutoHFormer patch stride')
+
+    # DUET
+    parser.add_argument('--fc_dropout', type=float, default=0.2, help='DUET linear head dropout')
+    parser.add_argument('--hidden_size', type=int, default=256, help='DUET router hidden size')
+    parser.add_argument('--num_experts', type=int, default=4, help='DUET number of temporal experts')
+    parser.add_argument('--noisy_gating', type=int, choices=[0, 1], default=1, help='enable DUET noisy top-k gating')
+    parser.add_argument('--k', type=int, default=1, help='DUET top-k experts per sample')
+    parser.add_argument('--CI', type=int, choices=[0, 1], default=1, help='DUET channel-independent temporal expert mode')
+    parser.add_argument('--norm', type=int, choices=[0, 1], default=1, help='DUET benchmark normalization flag')
+    parser.add_argument('--normalization', type=int, choices=[0, 1], default=1, help='DUET dataset-level normalization flag')
     
-    # TimeFilter
+    # PPCG
     parser.add_argument('--patch_len', type=int, default=16, help='length of patch')
     parser.add_argument('--alpha', type=float, default=0.1, help='KNN for Graph Construction')
     parser.add_argument('--use_patch_filters', type=int, default=1, help='deprecated: default switch for both patch filters')
@@ -167,7 +178,32 @@ if __name__ == '__main__':
     parser.add_argument('--discsdtw', default=False, action="store_true", help="Discrimitive shapeDTW warp preset augmentation")
     parser.add_argument('--extra_tag', type=str, default="", help="Anything extra")
 
+    lradj_was_set = any(
+        arg == '--lradj' or arg.startswith('--lradj=') for arg in sys.argv
+    )
+    random_seed_was_set = any(
+        arg == '--random_seed' or arg.startswith('--random_seed=') for arg in sys.argv
+    )
+    n_heads_was_set = any(
+        arg == '--n_heads' or arg.startswith('--n_heads=') for arg in sys.argv
+    )
+    num_workers_was_set = any(
+        arg == '--num_workers' or arg.startswith('--num_workers=') for arg in sys.argv
+    )
     args = parser.parse_args()
+    if args.model == 'AutoHFormer' and not lradj_was_set:
+        args.lradj = 'type3'
+    if args.model == 'DUET' and not lradj_was_set:
+        args.lradj = 'type3'
+    if args.model == 'iTransformer':
+        if not lradj_was_set:
+            args.lradj = 'type1'
+        if not random_seed_was_set:
+            args.random_seed = 2023
+        if not n_heads_was_set:
+            args.n_heads = 8
+        if not num_workers_was_set:
+            args.num_workers = 10
     random.seed(args.random_seed)
     torch.manual_seed(args.random_seed)
     np.random.seed(args.random_seed)
@@ -204,6 +240,22 @@ if __name__ == '__main__':
             tag_value(args.attn_decay_scale),
             args.patch_len,
             args.stride,
+        )
+    elif args.model == 'iTransformer':
+        method_tag = 'itr_cs{}_un{}'.format(
+            args.class_strategy,
+            args.use_norm,
+        )
+    elif args.model == 'DUET':
+        method_tag = 'duet_ci{}_ne{}_k{}_pa{}_fd{}_hs{}_ng{}_nm{}'.format(
+            args.CI,
+            args.num_experts,
+            args.k,
+            args.patch_len,
+            tag_value(args.fc_dropout),
+            args.hidden_size,
+            args.noisy_gating,
+            args.norm,
         )
     else:
         method_tag = 'pa{}_pf{}_ff{}_tf{}_pcm{}_ps{}_pg{}_pk{}_pt{}_pm{}'.format(
