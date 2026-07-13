@@ -3,3 +3,4 @@ data/
 __pycache__/
 search_results/
 checkpoints/
+logs/

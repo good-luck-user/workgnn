@@ -1,6 +1,6 @@
 import os
 import torch
-from models import AutoHFormer, DUET, PPCG, iTransformer
+from models import AutoHFormer, DUET, PPCG, PathFormer, PatchTST, TimeFilter, TimeXer, iTransformer
 
 
 class Exp_Basic(object):
@@ -10,6 +10,10 @@ class Exp_Basic(object):
             'AutoHFormer': AutoHFormer,
             'DUET': DUET,
             'PPCG': PPCG,
+            'PathFormer': PathFormer,
+            'PatchTST': PatchTST,
+            'TimeFilter': TimeFilter,
+            'TimeXer': TimeXer,
             'iTransformer': iTransformer,
         }
         self.device = self._acquire_device()

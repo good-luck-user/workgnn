@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_PATH_TO_SCRIPT = {
     "electricity.csv": "ECL.sh",
@@ -209,6 +209,17 @@ MODE_PRESETS = {
             "d_model": 512, "n_heads": 6, "e_layers": 2, "d_layers": 1,
             "d_ff": 512, "factor": 1, "batch_size": 16,
             "random_seed": 2023, "num_workers": 10, "lradj": "type1",
+            "des": "Exp",
+        },
+        "TimeXer": {
+            "model_id_template": "ECL_96_{pred_len}",
+            "data": "custom", "data_path": "electricity.csv",
+            "features": "M", "seq_len": 96, "label_len": 48,
+            "enc_in": 321, "dec_in": 321, "c_out": 321,
+            "d_model": 512, "n_heads": 8, "e_layers": 4, "d_layers": 1,
+            "d_ff": 512, "factor": 3, "dropout": 0.1,
+            "patch_len": 16, "use_norm": 1, "batch_size": 4,
+            "random_seed": 2021, "num_workers": 10, "lradj": "type1",
             "des": "Exp",
         },
         "AutoHFormer": {
@@ -593,6 +604,8 @@ def setting_name(args: Namespace) -> str:
         )
     elif args.model == "iTransformer":
         method_tag = "itr_cs{}_un{}".format(args.class_strategy, args.use_norm)
+    elif args.model == "TimeXer":
+        method_tag = "tx_pa{}_un{}".format(args.patch_len, args.use_norm)
     elif args.model == "DUET":
         method_tag = "duet_ci{}_ne{}_k{}_pa{}_fd{}_hs{}_ng{}_nm{}".format(
             args.CI, args.num_experts, args.k, args.patch_len,
@@ -718,9 +731,13 @@ def plot_forecast(
         "font.serif": ["Times New Roman", "Times", "DejaVu Serif", "serif"],
         "svg.fonttype": "none",
         "font.size": cli.font_size,
-        "axes.spines.right": False,
-        "axes.spines.top": False,
-        "axes.linewidth": 0.8,
+        "figure.facecolor": "white",
+        "axes.facecolor": "#EAEAF2",
+        "axes.edgecolor": "#EAEAF2",
+        "axes.grid": True,
+        "axes.axisbelow": True,
+        "grid.color": "white",
+        "grid.linewidth": 0.9,
         "legend.frameon": False,
     })
 
@@ -750,18 +767,27 @@ def plot_forecast(
     pred_all = np.concatenate([context, pred]) if context.size else pred
 
     fig, ax = plt.subplots(figsize=(cli.figure_width, cli.figure_height))
-    ax.plot(x_all, true_all, color=cli.true_color, linewidth=cli.linewidth, label=cli.true_label)
-    ax.plot(x_all, pred_all, color=cli.pred_color, linewidth=cli.linewidth, label=cli.pred_label)
+    # CLI widths are scaled for visible strokes in high-DPI raster exports.
+    line_width = cli.linewidth * 2.0
+    ax.plot(x_all, true_all, color=cli.true_color, linewidth=line_width,
+            label=cli.true_label, zorder=2)
+    ax.plot(x_all, pred_all, color=cli.pred_color, linewidth=line_width,
+            label=cli.pred_label, zorder=3)
     if cli.show_split and context.size:
         ax.axvline(context.size - 0.5, color="0.7", linewidth=0.6, linestyle="--", zorder=0)
     ax.set_xlim(0, max(1, len(x_all) - 1))
-    ax.tick_params(axis="both", labelsize=cli.tick_size, length=2.5, width=0.7, pad=1.5)
-    ax.margins(x=0.01, y=0.08)
+    ax.tick_params(axis="both", labelsize=cli.tick_size, length=0, width=0, pad=2,
+                   colors="#666666")
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.margins(x=0.015, y=0.06)
     if cli.show_legend:
-        ax.legend(loc="best", fontsize=max(cli.font_size - 1, 5))
+        ax.legend(loc="upper right", fontsize=max(cli.font_size - 2, 6),
+                  handlelength=1.8, handletextpad=0.4, labelspacing=0.2,
+                  borderaxespad=0.35)
     if cli.title:
         ax.set_title(cli.title, fontsize=cli.font_size, pad=2)
-    fig.tight_layout(pad=0.2)
+    fig.tight_layout(pad=0.45)
 
     out_dir = Path(cli.out_dir)
     out_dir = out_dir if out_dir.is_absolute() else REPO_ROOT / out_dir
@@ -941,7 +967,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dump_from_checkpoint", action="store_true")
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--checkpoint_dir", default=None)
-    parser.add_argument("--array_out_dir", default="./forecast_visualization/arrays")
+    parser.add_argument("--array_out_dir", default="./draw/forecast_visualization/arrays")
     parser.add_argument("--max_samples", type=int, default=64)
     parser.add_argument("--cpu", action="store_true")
     parser.add_argument("--gpu", type=int, default=0)
@@ -949,21 +975,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sample_index", type=int, default=0)
     parser.add_argument("--variable_index", type=int, default=-1)
     parser.add_argument("--context_len", type=int, default=None)
-    parser.add_argument("--out_dir", default="./forecast_visualization/outputs")
+    parser.add_argument("--out_dir", default="./draw/forecast_visualization/outputs")
     parser.add_argument("--save_prefix", default=None)
     parser.add_argument("--formats", default="png,svg", help="Comma-separated formats; only png and svg are supported.")
     parser.add_argument("--dpi", type=int, default=600)
-    parser.add_argument("--figure_width", type=float, default=1.35)
-    parser.add_argument("--figure_height", type=float, default=1.05)
-    parser.add_argument("--font_family", default="serif", choices=["serif", "sans-serif"])
-    parser.add_argument("--font_size", type=float, default=6.5)
-    parser.add_argument("--tick_size", type=float, default=6.0)
+    parser.add_argument("--figure_width", type=float, default=4.0)
+    parser.add_argument("--figure_height", type=float, default=3.0)
+    parser.add_argument("--font_family", default="sans-serif", choices=["serif", "sans-serif"])
+    parser.add_argument("--font_size", type=float, default=8.0)
+    parser.add_argument("--tick_size", type=float, default=7.0)
     parser.add_argument("--linewidth", type=float, default=0.55)
-    parser.add_argument("--true_color", default="#1f77b4")
-    parser.add_argument("--pred_color", default="#ff7f0e")
-    parser.add_argument("--true_label", default="Ground truth")
+    parser.add_argument("--true_color", default="#e74c3c")
+    parser.add_argument("--pred_color", default="#1f77b4")
+    parser.add_argument("--true_label", default="GroundTruth")
     parser.add_argument("--pred_label", default="Prediction")
-    parser.add_argument("--show_legend", action="store_true")
+    parser.add_argument("--show_legend", dest="show_legend", action="store_true")
+    parser.add_argument("--hide_legend", dest="show_legend", action="store_false")
+    parser.set_defaults(show_legend=True)
     parser.add_argument("--show_split", action="store_true")
     parser.add_argument("--title", default=None)
     parser.add_argument("--print_setting", action="store_true")

@@ -20,7 +20,15 @@ def data_provider(args, flag):
     Data = data_dict[args.data]
     timeenc = 0 if args.embed != 'timeF' else 1
 
-    if getattr(args, 'model', None) == 'iTransformer':
+    if getattr(args, 'model', None) == 'PathFormer':
+        shuffle_flag = False if flag == 'test' else True
+        drop_last = True
+        batch_size = args.batch_size
+    elif getattr(args, 'model', None) == 'PatchTST':
+        shuffle_flag = False if flag == 'test' else True
+        drop_last = True
+        batch_size = args.batch_size
+    elif getattr(args, 'model', None) == 'iTransformer':
         if flag == 'test':
             shuffle_flag = False
             drop_last = True

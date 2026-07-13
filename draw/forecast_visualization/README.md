@@ -8,7 +8,7 @@ arrays. The default output formats are `png` and `svg` only.
 Run from the `workgnn` directory:
 
 ```bash
-python forecast_visualization/plot_forecast.py \
+python draw/forecast_visualization/plot_forecast.py \
   --model_name PPCG \
   --pred_len 96 \
   --data_path electricity.csv \
@@ -26,7 +26,7 @@ checkpoints/<setting>/checkpoint.pth
 To inspect the resolved checkpoint without running inference:
 
 ```bash
-python forecast_visualization/plot_forecast.py \
+python draw/forecast_visualization/plot_forecast.py \
   --model_name PPCG \
   --pred_len 192 \
   --data_path electricity.csv \
@@ -37,7 +37,7 @@ python forecast_visualization/plot_forecast.py \
 You can also pass a checkpoint directly:
 
 ```bash
-python forecast_visualization/plot_forecast.py \
+python draw/forecast_visualization/plot_forecast.py \
   --model_name PPCG \
   --pred_len 96 \
   --data_path electricity.csv \
@@ -51,11 +51,11 @@ python forecast_visualization/plot_forecast.py \
 If `input.npy`, `pred.npy`, and `true.npy` already exist:
 
 ```bash
-python forecast_visualization/plot_forecast.py \
+python draw/forecast_visualization/plot_forecast.py \
   --model_name AutoHFormer \
   --pred_len 96 \
   --data_path ETTm2.csv \
-  --result_dir forecast_visualization/arrays/AutoHFormer_ETTm2_pl96
+  --result_dir draw/forecast_visualization/arrays/AutoHFormer_ETTm2_pl96
 ```
 
 ## Common Switches
@@ -73,15 +73,15 @@ python forecast_visualization/plot_forecast.py \
 ## Shortcut Scripts
 
 ```bash
-bash forecast_visualization/plot_ecl_ppcg.sh --pred_len 192 --sample_index 10
-bash forecast_visualization/plot_ecl_autohformer.sh --pred_len 96
-bash forecast_visualization/plot_ettm2_autohformer.sh --pred_len 336
+bash draw/forecast_visualization/plot_ecl_ppcg.sh --pred_len 192 --sample_index 10
+bash draw/forecast_visualization/plot_ecl_autohformer.sh --pred_len 96
+bash draw/forecast_visualization/plot_ettm2_autohformer.sh --pred_len 336
 ```
 
 Outputs are written to:
 
 ```text
-forecast_visualization/outputs/
+draw/forecast_visualization/outputs/
 ```
 
 Each run writes only:
@@ -90,4 +90,3 @@ Each run writes only:
 <model>_<dataset>_pl<pred_len>_s<sample>_v<variable>.png
 <model>_<dataset>_pl<pred_len>_s<sample>_v<variable>.svg
 ```
-

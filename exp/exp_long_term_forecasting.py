@@ -5,6 +5,7 @@ from utils.metrics import metric
 import torch
 import torch.nn as nn
 from torch import optim
+from torch.optim import lr_scheduler
 import os
 import time
 import warnings
@@ -16,6 +17,22 @@ warnings.filterwarnings('ignore')
 class Exp_Long_Term_Forecast(Exp_Basic):
     def __init__(self, args):
         super(Exp_Long_Term_Forecast, self).__init__(args)
+        self.timefilter_masks = self._build_timefilter_masks() if args.model == 'TimeFilter' else None
+
+    def _build_timefilter_masks(self):
+        length = self.args.seq_len * self.args.c_out // self.args.patch_len
+        n_patches = self.args.seq_len // self.args.patch_len
+        indices = torch.arange(length, device=self.device)
+        masks = []
+        for k in range(length):
+            spatial = ((indices % n_patches == k % n_patches) & (indices != k)).float()
+            temporal = ((indices >= k // n_patches * n_patches) &
+                        (indices < k // n_patches * n_patches + n_patches) &
+                        (indices != k)).float()
+            mixed = torch.ones(length, device=self.device) - spatial - temporal
+            mixed[k] = 0.0
+            masks.append(torch.stack([spatial, temporal, mixed], dim=0))
+        return torch.stack(masks, dim=0)
 
     def _build_model(self):
         model = self.model_dict[self.args.model].Model(self.args).float()
@@ -33,6 +50,8 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         return model_optim
 
     def _select_criterion(self):
+        if self.args.model == 'PathFormer':
+            return nn.L1Loss()
         loss_name = str(getattr(self.args, 'loss', 'MSE')).upper()
         if loss_name == 'MAE':
             return nn.L1Loss()
@@ -52,6 +71,15 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             return self.model(batch_x, batch_x_mark, is_training=is_training)
         if self.args.model == 'DUET':
             return self.model(batch_x, is_training=is_training)
+        if self.args.model == 'TimeXer':
+            batch_x_mark = batch_x_mark.float().to(self.device) if batch_x_mark is not None else None
+            return self.model(batch_x, batch_x_mark, is_training=is_training)
+        if self.args.model == 'PatchTST':
+            return self.model(batch_x, is_training=is_training)
+        if self.args.model == 'TimeFilter':
+            return self.model(batch_x, self.timefilter_masks, is_training=is_training)
+        if self.args.model == 'PathFormer':
+            return self.model(batch_x, is_training=is_training)
         return self.model(batch_x, is_training=is_training)
     
     def vali(self, vali_data, vali_loader, criterion):
@@ -70,7 +98,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 outputs = outputs[:, -self.args.pred_len:, f_dim:]
                 batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
 
-                if self.args.model in ['AutoHFormer', 'iTransformer', 'DUET']:
+                if self.args.model in ['AutoHFormer', 'iTransformer', 'DUET', 'PathFormer', 'PatchTST', 'TimeFilter', 'TimeXer']:
                     loss = criterion(outputs, batch_y)
                     total_loss.append(loss.item())
                 else:
@@ -82,7 +110,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     total_elements += squared_error.numel()
         total_loss = (
             np.average(total_loss)
-            if self.args.model in ['AutoHFormer', 'iTransformer', 'DUET']
+            if self.args.model in ['AutoHFormer', 'iTransformer', 'DUET', 'PathFormer', 'PatchTST', 'TimeFilter', 'TimeXer']
             else total_squared_error / total_elements
         )
         self.model.train()
@@ -103,11 +131,21 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         early_stopping = EarlyStopping(
             patience=self.args.patience,
             verbose=True,
-            save_best_only=self.args.model in ['AutoHFormer', 'iTransformer', 'DUET'],
+            save_best_only=self.args.model in ['AutoHFormer', 'iTransformer', 'DUET', 'PathFormer', 'PatchTST', 'TimeFilter', 'TimeXer'],
         )
 
         model_optim = self._select_optimizer()
         criterion = self._select_criterion()
+
+        scheduler = None
+        if self.args.model in ['PatchTST', 'PathFormer'] and self.args.lradj == 'TST':
+            scheduler = lr_scheduler.OneCycleLR(
+                optimizer=model_optim,
+                steps_per_epoch=train_steps,
+                pct_start=self.args.pct_start,
+                epochs=self.args.train_epochs,
+                max_lr=self.args.learning_rate,
+            )
 
         if self.args.use_amp:
             scaler = torch.cuda.amp.GradScaler()
@@ -134,6 +172,8 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     loss = criterion(outputs, batch_y)
                 elif self.args.model == 'DUET':
                     loss = criterion(outputs, batch_y) + moe_loss
+                elif self.args.model == 'PathFormer':
+                    loss = criterion(outputs, batch_y) + moe_loss
                 else:
                     alpha = 0.05
                     loss = criterion(outputs, batch_y) + alpha * moe_loss
@@ -155,6 +195,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     loss.backward()
                     model_optim.step()
 
+                if scheduler is not None:
+                    adjust_learning_rate(model_optim, epoch + 1, self.args, scheduler=scheduler, printout=False)
+                    scheduler.step()
+
             print("Epoch: {} cost time: {}".format(epoch + 1, time.time() - epoch_time))
             train_loss = np.average(train_loss)
             vali_loss = self.vali(vali_data, vali_loader, criterion)
@@ -167,7 +211,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 print("Early stopping")
                 break
 
-            adjust_learning_rate(model_optim, epoch + 1, self.args)
+            if scheduler is None:
+                adjust_learning_rate(model_optim, epoch + 1, self.args)
+            else:
+                print('Updating learning rate to {}'.format(scheduler.get_last_lr()[0]))
 
         best_model_path = path + '/' + 'checkpoint.pth'
         self.model.load_state_dict(torch.load(best_model_path))

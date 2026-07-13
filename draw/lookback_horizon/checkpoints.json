@@ -1,0 +1,34 @@
+{
+  "figure": {
+    "pred_len": 96,
+    "subtitle": "Forecast horizon = 96",
+    "filename": "lookback_horizon_ETTm1_ETTm2"
+  },
+  "experiments": [
+    {
+      "dataset": "ETTm1",
+      "method": "iTransformer",
+      "lookback": 96,
+      "checkpoint": "../../checkpoints/long_term_forecast_ETTm1_96_96_iTransformer_ETTm1_ftM_sl96_ll48_pl96_dm128_nh8_el2_dl1_df128_fc1_ebtimeF_dtTrue_itr_csprojection_un1_Exp_0/checkpoint.pth",
+      "args": {
+        "model_id": "ETTm1_96_96",
+        "model": "iTransformer",
+        "pred_len": 96,
+        "label_len": 48,
+        "d_model": 128,
+        "n_heads": 8,
+        "e_layers": 2,
+        "d_layers": 1,
+        "d_ff": 128,
+        "factor": 1,
+        "dropout": 0.1,
+        "class_strategy": "projection",
+        "use_norm": 1,
+        "batch_size": 16,
+        "random_seed": 2023,
+        "num_workers": 10,
+        "lradj": "type1"
+      }
+    }
+  ]
+}

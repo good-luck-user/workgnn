@@ -94,6 +94,42 @@ def _model_items(args):
             ],
         )
 
+    if model == 'PatchTST':
+        return (
+            'PatchTST',
+            [
+                ('patch/stride', _join(args, ['patch_len', 'stride'])),
+                ('revin/affine', _join(args, ['revin', 'affine'])),
+                ('head/fc_drop', _join(args, ['head_dropout', 'fc_dropout'])),
+                ('decomp/kernel', _join(args, ['decomposition', 'kernel_size'])),
+            ],
+        )
+
+    if model == 'TimeXer':
+        return ('TimeXer', [('patch_len', _get(args, 'patch_len')), ('use_norm', _get(args, 'use_norm'))])
+
+    if model == 'TimeFilter':
+        return (
+            'TimeFilter',
+            [
+                ('patch_len', _get(args, 'patch_len')),
+                ('alpha/top_p', _join(args, ['alpha', 'top_p'])),
+                ('pos', _get(args, 'pos')),
+            ],
+        )
+
+    if model == 'PathFormer':
+        return (
+            'PathFormer',
+            [
+                ('layers/experts', f"{_get(args, 'layer_nums')}/{_format(_get(args, 'num_experts_list'))}"),
+                ('nodes/k', _join(args, ['num_nodes', 'k'])),
+                ('revin/residual', _join(args, ['revin', 'residual_connection'])),
+                ('batch_norm', _get(args, 'batch_norm')),
+                ('patch_sizes', _get(args, 'patch_size_list')),
+            ],
+        )
+
     items = [
         ('patch_len', _get(args, 'patch_len')),
         ('pos', _get(args, 'pos')),

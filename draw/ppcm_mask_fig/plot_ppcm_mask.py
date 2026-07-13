@@ -33,7 +33,7 @@ DATASETS = {
 GRID_COLOR = "#33283F"
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from layers.PPCG_layers import PCMGraphMask  # noqa: E402
@@ -197,7 +197,7 @@ def build_args():
     parser.add_argument("--vmin", type=float, default=None)
     parser.add_argument("--vmax", type=float, default=None)
     parser.add_argument("--checkpoint", type=str, default=None)
-    parser.add_argument("--out_dir", type=str, default="ppcm_mask_fig/outputs")
+    parser.add_argument("--out_dir", type=str, default="draw/ppcm_mask_fig/outputs")
     return parser.parse_args(normalize_argv(sys.argv[1:]))
 
 

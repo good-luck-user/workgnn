@@ -92,6 +92,27 @@ if __name__ == '__main__':
     parser.add_argument('--attn_decay_scale', type=float, default=0.5, help='AutoHFormer attention decay scale')
     parser.add_argument('--stride', type=int, default=8, help='AutoHFormer patch stride')
 
+    # PatchTST
+    parser.add_argument('--head_dropout', type=float, default=0.0, help='PatchTST prediction head dropout')
+    parser.add_argument('--padding_patch', type=str, default='end', help='PatchTST patch padding mode')
+    parser.add_argument('--revin', type=int, choices=[0, 1], default=1, help='enable PatchTST RevIN')
+    parser.add_argument('--affine', type=int, choices=[0, 1], default=0, help='enable affine PatchTST RevIN')
+    parser.add_argument('--subtract_last', type=int, choices=[0, 1], default=0, help='PatchTST RevIN subtract last value')
+    parser.add_argument('--decomposition', type=int, choices=[0, 1], default=0, help='enable PatchTST decomposition')
+    parser.add_argument('--kernel_size', type=int, default=25, help='PatchTST decomposition kernel size')
+    parser.add_argument('--individual', type=int, choices=[0, 1], default=0, help='use an individual PatchTST head per channel')
+    parser.add_argument('--pct_start', type=float, default=0.3, help='PatchTST OneCycleLR warmup ratio')
+
+    # PathFormer
+    parser.add_argument('--num_nodes', type=int, default=7, help='PathFormer number of variables')
+    parser.add_argument('--layer_nums', type=int, default=3, help='PathFormer AMS layer count')
+    parser.add_argument('--num_experts_list', type=int, nargs='+', default=[4, 4, 4], help='PathFormer experts per AMS layer')
+    parser.add_argument('--patch_size_list', type=int, nargs='+', default=[16, 12, 8, 32, 12, 8, 6, 4, 8, 6, 4, 2], help='flattened PathFormer patch sizes')
+    parser.add_argument('--drop', type=float, default=0.1, help='PathFormer dropout ratio')
+    parser.add_argument('--residual_connection', type=int, choices=[0, 1], default=0, help='enable PathFormer AMS residual connection')
+    parser.add_argument('--metric', type=str, default='mae', help='PathFormer training metric')
+    parser.add_argument('--batch_norm', type=int, choices=[0, 1], default=0, help='enable PathFormer batch normalization')
+
     # DUET
     parser.add_argument('--fc_dropout', type=float, default=0.2, help='DUET linear head dropout')
     parser.add_argument('--hidden_size', type=int, default=256, help='DUET router hidden size')
@@ -105,6 +126,7 @@ if __name__ == '__main__':
     # PPCG
     parser.add_argument('--patch_len', type=int, default=16, help='length of patch')
     parser.add_argument('--alpha', type=float, default=0.1, help='KNN for Graph Construction')
+    parser.add_argument('--top_p', type=float, default=0.5, help='TimeFilter dynamic routing threshold')
     parser.add_argument('--use_patch_filters', type=int, default=1, help='deprecated: default switch for both patch filters')
     parser.add_argument('--use_frequency_filter', type=int, choices=[0, 1], default=None, help='enable patch-level FrequencyFilter')
     parser.add_argument('--use_temporal_filter', type=int, choices=[0, 1], default=None, help='enable patch-level temporal filter')
@@ -190,11 +212,33 @@ if __name__ == '__main__':
     num_workers_was_set = any(
         arg == '--num_workers' or arg.startswith('--num_workers=') for arg in sys.argv
     )
+    pct_start_was_set = any(
+        arg == '--pct_start' or arg.startswith('--pct_start=') for arg in sys.argv
+    )
     args = parser.parse_args()
     if args.model == 'AutoHFormer' and not lradj_was_set:
         args.lradj = 'type3'
     if args.model == 'DUET' and not lradj_was_set:
         args.lradj = 'type3'
+    if args.model == 'TimeXer':
+        if not lradj_was_set:
+            args.lradj = 'type1'
+        if not num_workers_was_set:
+            args.num_workers = 10
+    if args.model == 'PathFormer':
+        if not lradj_was_set:
+            args.lradj = 'TST'
+        if not random_seed_was_set:
+            args.random_seed = 1024
+        if not num_workers_was_set:
+            args.num_workers = 10
+        if not pct_start_was_set:
+            args.pct_start = 0.4
+        if len(args.num_experts_list) != args.layer_nums:
+            parser.error('--num_experts_list must contain one value per PathFormer layer')
+        if len(args.patch_size_list) % args.layer_nums != 0:
+            parser.error('--patch_size_list length must be divisible by --layer_nums')
+        args.patch_size_list = np.array(args.patch_size_list).reshape(args.layer_nums, -1).tolist()
     if args.model == 'iTransformer':
         if not lradj_was_set:
             args.lradj = 'type1'
@@ -208,6 +252,7 @@ if __name__ == '__main__':
     torch.manual_seed(args.random_seed)
     np.random.seed(args.random_seed)
     args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
+    args.pathformer_device = torch.device('cuda:{}'.format(args.gpu) if args.use_gpu else 'cpu')
 
     if args.use_gpu and args.use_multi_gpu:
         args.devices = args.devices.replace(' ', '')
@@ -256,6 +301,32 @@ if __name__ == '__main__':
             args.hidden_size,
             args.noisy_gating,
             args.norm,
+        )
+    elif args.model == 'PatchTST':
+        method_tag = 'ptst_pa{}_st{}_rv{}_af{}_sl{}_dc{}_ks{}_id{}_fd{}_hd{}'.format(
+            args.patch_len, args.stride, args.revin, args.affine, args.subtract_last,
+            args.decomposition, args.kernel_size, args.individual,
+            tag_value(args.fc_dropout), tag_value(args.head_dropout),
+        )
+    elif args.model == 'TimeXer':
+        method_tag = 'tx_pa{}_un{}'.format(args.patch_len, args.use_norm)
+    elif args.model == 'TimeFilter':
+        method_tag = 'tf_pa{}_al{}_tp{}_ps{}'.format(
+            args.patch_len,
+            tag_value(args.alpha),
+            tag_value(args.top_p),
+            args.pos,
+        )
+    elif args.model == 'PathFormer':
+        patch_tag = '-'.join(str(value) for layer in args.patch_size_list for value in layer)
+        method_tag = 'path_ln{}_ne{}_k{}_ps{}_rv{}_rc{}_bn{}'.format(
+            args.layer_nums,
+            '-'.join(str(value) for value in args.num_experts_list),
+            args.k,
+            patch_tag,
+            args.revin,
+            args.residual_connection,
+            args.batch_norm,
         )
     else:
         method_tag = 'pa{}_pf{}_ff{}_tf{}_pcm{}_ps{}_pg{}_pk{}_pt{}_pm{}'.format(
